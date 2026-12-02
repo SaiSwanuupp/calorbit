@@ -3,7 +3,7 @@
 if(window.claude)return;
 const STORE='calorbit-ai';
 const PROV={
- gemini:{name:'Gemini',model:'gemini-flash-latest',link:'aistudio.google.com/apikey',note:'Has a free tier with usage limits. Google may use free-tier requests to improve its products.',
+ gemini:{name:'Gemini',model:'',link:'aistudio.google.com/apikey',note:'Has a free tier with usage limits. Google may use free-tier requests to improve its products.',
   steps:['Open aistudio.google.com/apikey and sign in with a Google account.','Tap Create API key and copy it.','Paste it here under Gemini and tap Save.']},
  openai:{name:'ChatGPT (OpenAI)',model:'gpt-4o-mini',link:'platform.openai.com/api-keys',note:'API use is paid and separate from a ChatGPT subscription. Add credit in your OpenAI account first.',
   steps:['Open platform.openai.com/api-keys and sign in.','Add a payment method or credit under Billing.','Create a secret key, copy it and paste it here under ChatGPT.']},
@@ -34,17 +34,32 @@ const kindOf=(status,body)=>{
   return'error';
 };
 const WHY={limit:'Limit reached or no credit left',bad_key:'Key was not accepted',bad_model:'Model name was not found',network:'Could not connect',timeout:'Took too long',bad_reply:'Reply could not be read',error:'Did not work',image:'Photo could not be read'};
-const fail=(kind,status)=>Object.assign(new Error(kind),{kind,status});
+const fail=(kind,status,msg)=>Object.assign(new Error(kind),{kind,status,msg});
+const errText=body=>{try{const j=JSON.parse(body);return String(j.error?.message||j.message||j.error||'').replace(/\s+/g,' ').slice(0,200)}catch{return String(body||'').replace(/\s+/g,' ').slice(0,120)}};
 async function post(url,headers,body,signal){
   let r;
   try{r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body),signal})}
   catch(e){if(signal.aborted)throw e;throw fail('network')}
   const text=await r.text();
-  if(!r.ok)throw fail(kindOf(r.status,text),r.status);
+  if(!r.ok)throw fail(kindOf(r.status,text),r.status,errText(text));
   try{return JSON.parse(text)}catch{throw fail('bad_reply')}
 }
+const picked={};
+/* ask Google which models this key can use, instead of trusting a fixed name */
+async function geminiModel(cfg,signal){
+  if(picked[cfg.key])return picked[cfg.key];
+  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':cfg.key},signal})}catch(e){if(signal.aborted)throw e;throw fail('network')}
+  const text=await r.text();if(!r.ok)throw fail(kindOf(r.status,text),r.status,errText(text));
+  let list=[];try{list=JSON.parse(text).models||[]}catch{}
+  const ok=list.filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini-[\d.]+-flash(?!-(lite|image|tts|live|audio))/.test(m.name)&&!/(image|tts|live|audio|thinking|embedding|exp|lite)/.test(m.name));
+  const ver=m=>parseFloat((m.name.match(/gemini-([\d.]+)-flash/)||[0,0])[1]);
+  ok.sort((a,b)=>(/preview/.test(a.name)-/preview/.test(b.name))||ver(b)-ver(a));
+  if(!ok.length)throw fail('bad_model',404,'No Flash model was available for this key');
+  return picked[cfg.key]=ok[0].name.replace(/^models\//,'');
+}
 async function call(id,cfg,messages,images,signal){
-  const model=(cfg.model||PROV[id].model).trim();
+  const typed=(cfg.model||'').trim();
+  const model=typed||(id==='gemini'?await geminiModel(cfg,signal):PROV[id].model);
   const last=messages.length-1;
   if(id==='gemini'){
     const contents=messages.map((m,i)=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content},...(i===last?images.map(im=>({inline_data:{mime_type:im.type,data:im.data}})):[])]}));
@@ -92,11 +107,11 @@ async function go(input,opts,asJson){
       return v;
     }catch(e){
       if(opts.signal?.aborted)throw new DOMException('Aborted','AbortError');
-      fails.push({id,kind:e.kind||(ctl.signal.aborted?'timeout':'error')});
+      fails.push({id,kind:e.kind||(ctl.signal.aborted?'timeout':'error'),status:e.status,msg:e.msg});
     }finally{clearTimeout(timer);opts.signal?.removeEventListener('abort',stop)}
   }
   const limit=fails.some(f=>f.kind==='limit'),keyBad=fails.some(f=>f.kind==='bad_key'||f.kind==='bad_model');
-  if(limit||keyBad){showLimit(fails,limit)}
+  if(!fails.every(f=>f.kind==='network')){showLimit(fails,limit)}
   throw Object.assign(new Error('failed'),{code:limit?'rate_limited':fails.every(f=>f.kind==='network')?'network':'failed',fails});
 }
 const sample=(i,o={})=>go(i,o,false);
@@ -138,7 +153,7 @@ function showFirst(force){
 }
 function showLimit(fails,limit){
   if(modal)return;
-  const names=fails.map(f=>el('li',{},`${PROV[f.id].name}: ${WHY[f.kind]||WHY.error}`));
+  const names=fails.map(f=>el('li',{},`${PROV[f.id].name}: ${WHY[f.kind]||WHY.error}${f.status?' ('+f.status+')':''}`,f.msg?el('div',{class:'mut aiRaw'},f.msg):''));
   const unused=IDS.filter(id=>!usable(id)).length;
   dialog(limit?'AI limit reached':'Your AI keys did not work',
    el('p',{},limit?'The AI service you use has no requests left right now, so nothing was filled in.':'None of your AI keys could be used.'),
@@ -173,12 +188,12 @@ function card(){
       el('label',{for:'aiKey'},'API key'),el('div',{class:'aiKeyRow'},key,show),
       base?el('label',{for:'aiBase'},'Service address'):'',base||'',
       el('label',{for:'aiModel'},'Model'),model,
-      el('div',{class:'mut'},p.model?`Leave empty to use ${p.model}. If this name stops working, type the current model name from the service’s website.`:'Required. Copy it from the service’s documentation.'),
+      el('div',{class:'mut'},id==='gemini'?'Leave empty and the app picks a current Gemini Flash model for your key. Type a model name only if you want a specific one.':p.model?`Leave empty to use ${p.model}. If this name stops working, type the current model name from the service’s website.`:'Required. Copy it from the service’s documentation.'),
       howTo(id),
       el('div',{class:'two'},
         el('button',{type:'button',class:'pri',onclick:()=>{const v=read();if(!v.key){status.textContent='Paste a key first.';return}S.keys[id]=v;if(!persist()){status.textContent='This browser is blocking storage, so the key was not saved.';return}msgs[id]='Saved.';editing=null;card()}},'Save'),
         el('button',{type:'button',onclick:async()=>{const v=read();if(!v.key){status.textContent='Paste a key first.';return}status.textContent='Testing…';const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),30000);
-          try{const out=await call(id,v,[{role:'user',content:'Reply with only this JSON: {"ok":true}'}],[],ctl.signal);status.textContent=parseJson(out)?'Works. Tap Save to keep it.':WHY.bad_reply}catch(e){status.textContent=(WHY[e.kind]||WHY.error)+(e.status?' ('+e.status+')':'')+'.'}finally{clearTimeout(t)}}},'Test')),
+          try{const out=await call(id,v,[{role:'user',content:'Reply with only this JSON: {"ok":true}'}],[],ctl.signal);status.textContent=parseJson(out)?'Works. Tap Save to keep it.':WHY.bad_reply}catch(e){status.textContent=(WHY[e.kind]||WHY.error)+(e.status?' ('+e.status+')':'')+'.'+(e.msg?' '+e.msg:'')}finally{clearTimeout(t)}}},'Test')),
       has?el('button',{type:'button',onclick:()=>{delete S.keys[id];persist();msgs[id]='';editing=null;card()}},'Remove key'):'',
       status);
     return el('div',{class:'aiItem open'},head,body);
@@ -191,7 +206,7 @@ function build(){
 .aiBack{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 .aiBox{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:22px;padding:18px;width:100%;max-width:420px;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
 .aiBox h2{margin:0}.aiBox p,.aiBox ul,.aiBox ol{margin:0}.aiBox ul,.aiBox ol,.aiDetails ol{padding-left:20px;display:flex;flex-direction:column;gap:6px}
-.aiDetails ol,.aiDetails .mut,.aiDetails option{text-transform:none}.aiDetails{border:1px solid var(--line);border-radius:14px;padding:8px 12px}.aiDetails summary{cursor:pointer;font-weight:600}.aiHow{display:flex;flex-direction:column;gap:8px;margin-top:8px}.aiHow select{width:100%;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.aiDetails ol,.aiDetails .mut,.aiDetails option,.aiRaw{text-transform:none;overflow-wrap:anywhere}.aiDetails{border:1px solid var(--line);border-radius:14px;padding:8px 12px}.aiDetails summary{cursor:pointer;font-weight:600}.aiHow{display:flex;flex-direction:column;gap:8px;margin-top:8px}.aiHow select{width:100%;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 #aiKeysCard{display:flex;flex-direction:column;gap:10px}#aiRows{display:flex;flex-direction:column;gap:8px}.aiItem{border:1px solid var(--line);border-radius:16px;padding:8px}
 .aiRow{display:flex;align-items:center;gap:6px}.aiRow button{padding:6px 10px;min-width:36px}.aiNum{width:22px;text-align:center;font-weight:700}.aiName{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
 .aiEdit{display:flex;flex-direction:column;gap:8px;margin-top:10px}.aiKeyRow{display:flex;gap:6px}.aiEdit label{font-size:13px}`);
