@@ -40,8 +40,8 @@ const errText=body=>{try{const j=JSON.parse(body);return String(j.error?.message
 async function post(url,headers,body,signal){
   let r;
   try{r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body),signal})}
-  catch(e){if(signal.aborted)throw e;throw fail('network')}
-  const text=await r.text();
+  catch(e){if(signal.aborted)throw fail('timeout');throw fail('network')}
+  const text=await r.text().catch(()=>{if(signal.aborted)throw fail('timeout');throw fail('network')});
   if(!r.ok)throw fail(kindOf(r.status,text),r.status,errText(text));
   try{return JSON.parse(text)}catch{throw fail('bad_reply')}
 }
@@ -49,8 +49,8 @@ const picked={};
 /* ask Google which models this key can use, instead of trusting a fixed name */
 async function geminiModel(cfg,signal){
   if(picked[cfg.key])return picked[cfg.key];
-  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':cfg.key},signal})}catch(e){if(signal.aborted)throw e;throw fail('network')}
-  const text=await r.text();if(!r.ok)throw fail(kindOf(r.status,text),r.status,errText(text));
+  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':cfg.key},signal})}catch(e){if(signal.aborted)throw fail('timeout');throw fail('network')}
+  const text=await r.text().catch(()=>{throw fail('timeout')});if(!r.ok)throw fail(kindOf(r.status,text),r.status,errText(text));
   let list=[];try{list=JSON.parse(text).models||[]}catch{}
   const ok=list.filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini-[\d.]+-flash/.test(m.name)&&!/(image|tts|live|audio|thinking|embedding|exp)/.test(m.name));
   const ver=m=>parseFloat((m.name.match(/gemini-([\d.]+)-flash/)||[0,0])[1]);
@@ -68,10 +68,13 @@ async function call(id,cfg,messages,images,signal){
     /* if one model is busy or missing, the next one Google offers for this key is tried */
     const names=typed?[typed]:(await geminiModel(cfg,signal)).slice(0,4);let lastErr;
     for(const name of names){
+      /* each model gets its own 25 seconds, then the next one is tried */
+      const own=new AbortController(),stop=()=>own.abort(),timer=setTimeout(stop,25000);signal.addEventListener('abort',stop);
       try{
-        const j=await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(name.replace(/^models\//,''))}:generateContent`,{'x-goog-api-key':cfg.key},{contents,generationConfig:{responseMimeType:'application/json'}},signal);
+        const j=await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(name.replace(/^models\//,''))}:generateContent`,{'x-goog-api-key':cfg.key},{contents,generationConfig:{responseMimeType:'application/json'}},own.signal);
         return(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
-      }catch(e){lastErr=e;if(!(e.kind==='busy'||e.kind==='bad_model'))throw e}
+      }catch(e){lastErr=e;if(signal.aborted||!(e.kind==='busy'||e.kind==='bad_model'||e.kind==='timeout'))throw e}
+      finally{clearTimeout(timer);signal.removeEventListener('abort',stop)}
     }
     throw lastErr;
   }
@@ -107,7 +110,7 @@ async function go(input,opts,asJson){
   const messages=normalise(input),images=await prepImages(opts.images),fails=[];
   for(const id of ids){
     if(opts.signal?.aborted)throw new DOMException('Aborted','AbortError');
-    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),90000),stop=()=>ctl.abort();
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),150000),stop=()=>ctl.abort();
     opts.signal?.addEventListener('abort',stop);
     try{
       const text=await call(id,S.keys[id],messages,images,ctl.signal);
@@ -201,7 +204,7 @@ function card(){
       howTo(id),
       el('div',{class:'two'},
         el('button',{type:'button',class:'pri',onclick:()=>{const v=read();if(!v.key){status.textContent='Paste a key first.';return}S.keys[id]=v;if(!persist()){status.textContent='This browser is blocking storage, so the key was not saved.';return}msgs[id]='Saved.';editing=null;card()}},'Save'),
-        el('button',{type:'button',onclick:async()=>{const v=read();if(!v.key){status.textContent='Paste a key first.';return}status.textContent='Testing…';const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),30000);
+        el('button',{type:'button',onclick:async()=>{const v=read();if(!v.key){status.textContent='Paste a key first.';return}status.textContent='Testing…';const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),120000);
           try{const out=await call(id,v,[{role:'user',content:'Reply with only this JSON: {"ok":true}'}],[],ctl.signal);status.textContent=parseJson(out)?'Works. Tap Save to keep it.':WHY.bad_reply}catch(e){status.textContent=(e.kind?(WHY[e.kind]||WHY.error):'Unexpected problem')+(e.status?' ('+e.status+')':'')+'.'+(e.msg?' '+e.msg:!e.kind?' '+e.name+': '+String(e.message).slice(0,150):'')}finally{clearTimeout(t)}}},'Test')),
       has?el('button',{type:'button',onclick:()=>{delete S.keys[id];persist();msgs[id]='';editing=null;card()}},'Remove key'):'',
       status);
@@ -224,7 +227,7 @@ function build(){
   if(main){
     const c=el('section',{class:'card',id:'aiKeysCard'},el('h2',{},'AI keys'),
       el('div',{class:'mut'},'Add a key from one or more AI services. The app uses the top one first. If it fails or its limit runs out, it tries the next. Only services with a key are used. Keys are stored on this phone only and are sent only to that service.'),
-      el('div',{id:'aiRows'}),howTo('gemini'),el('div',{class:'mut'},'AI keys version 4'));
+      el('div',{id:'aiRows'}),howTo('gemini'),el('div',{class:'mut'},'AI keys version 5'));
     back?main.insertBefore(c,back):main.append(c);card();
   }
   setTimeout(()=>showFirst(false),900);
