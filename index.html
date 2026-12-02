@@ -18,9 +18,10 @@ const IDS=Object.keys(PROV);
 const load=()=>{let s=null;try{s=JSON.parse(localStorage.getItem(STORE))}catch{}
   s=s&&typeof s==='object'?s:{};const keys=s.keys&&typeof s.keys==='object'?s.keys:{};
   const order=[...(Array.isArray(s.order)?s.order.filter(x=>IDS.includes(x)):[]),...IDS.filter(x=>!(s.order||[]).includes(x))];
-  return{keys,order}};
+  const stats=s.stats&&typeof s.stats==='object'?s.stats:{};
+  return{keys,order,stats,auto:s.auto!==false}};
 let S=load();
-const persist=()=>{try{localStorage.setItem(STORE,JSON.stringify(S));return true}catch{return false}};
+const persist=()=>{try{localStorage.setItem(STORE,JSON.stringify({keys:S.keys,order:S.order,stats:S.stats,auto:S.auto}));return true}catch{return false}};
 const usable=id=>{const c=S.keys[id];return !!(c&&c.key&&(id!=='custom'||(c.base&&c.model)))};
 const active=()=>S.order.filter(usable);
 
@@ -46,6 +47,14 @@ async function post(url,headers,body,signal){
   try{return JSON.parse(text)}catch{throw fail('bad_reply')}
 }
 const picked={};
+/* what each Gemini model has done for this phone: the one that worked last goes first, then the best success rate */
+function note(name,ok){const t=S.stats[name]||(S.stats[name]={ok:0,fail:0,last:0});if(ok){t.ok++;t.last=Date.now()}else t.fail++;persist()}
+function rankModels(names){
+  const st=S.stats,rate=n=>((st[n]?.ok||0)+1)/((st[n]?.ok||0)+(st[n]?.fail||0)+2);
+  const good=names.filter(n=>st[n]?.ok).sort((a,b)=>st[b].last-st[a].last)[0];
+  const rest=names.filter(n=>n!==good).sort((a,b)=>rate(b)-rate(a));
+  return good?[good,...rest]:rest;
+}
 /* ask Google which models this key can use, instead of trusting a fixed name */
 async function geminiModel(cfg,signal){
   if(picked[cfg.key])return picked[cfg.key];
@@ -66,14 +75,15 @@ async function call(id,cfg,messages,images,signal){
   if(id==='gemini'){
     const contents=messages.map((m,i)=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content},...(i===last?images.map(im=>({inline_data:{mime_type:im.type,data:im.data}})):[])]}));
     /* if one model is busy or missing, the next one Google offers for this key is tried */
-    const names=typed?[typed]:(await geminiModel(cfg,signal)).slice(0,4);let lastErr;
+    const names=typed?[typed]:rankModels(await geminiModel(cfg,signal)).slice(0,4);let lastErr;
     for(const name of names){
       /* each model gets its own 25 seconds, then the next one is tried */
       const own=new AbortController(),stop=()=>own.abort(),timer=setTimeout(stop,25000);signal.addEventListener('abort',stop);
       try{
         const j=await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(name.replace(/^models\//,''))}:generateContent`,{'x-goog-api-key':cfg.key},{contents,generationConfig:{responseMimeType:'application/json'}},own.signal);
+        note(name,true);
         return(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
-      }catch(e){lastErr=e;if(signal.aborted||!(e.kind==='busy'||e.kind==='bad_model'||e.kind==='timeout'))throw e}
+      }catch(e){lastErr=e;if(signal.aborted||!(e.kind==='busy'||e.kind==='bad_model'||e.kind==='timeout'))throw e;note(name,false)}
       finally{clearTimeout(timer);signal.removeEventListener('abort',stop)}
     }
     throw lastErr;
@@ -114,9 +124,9 @@ async function go(input,opts,asJson){
     opts.signal?.addEventListener('abort',stop);
     try{
       const text=await call(id,S.keys[id],messages,images,ctl.signal);
-      if(!asJson)return{text,truncated:false};
-      const v=parseJson(text);if(v===undefined)throw fail('bad_reply');
-      return v;
+      let v;if(asJson){v=parseJson(text);if(v===undefined)throw fail('bad_reply')}
+      if(S.auto&&fails.some(f=>f.kind!=='network')){S.order=[id,...S.order.filter(x=>x!==id)];persist();card()}
+      return asJson?v:{text,truncated:false};
     }catch(e){
       if(opts.signal?.aborted)throw new DOMException('Aborted','AbortError');
       fails.push({id,kind:e.kind||(ctl.signal.aborted?'timeout':'error'),status:e.status,msg:e.msg||(e.kind?undefined:e.name+': '+String(e.message).slice(0,150))});
@@ -227,7 +237,10 @@ function build(){
   if(main){
     const c=el('section',{class:'card',id:'aiKeysCard'},el('h2',{},'AI keys'),
       el('div',{class:'mut'},'Add a key from one or more AI services. The app uses the top one first. If it fails or its limit runs out, it tries the next. Only services with a key are used. Keys are stored on this phone only and are sent only to that service.'),
-      el('div',{id:'aiRows'}),howTo('gemini'),el('div',{class:'mut'},'AI keys version 5'));
+      el('div',{id:'aiRows'}),
+      el('div',{class:'sline',style:'display:flex;align-items:center;justify-content:space-between;gap:10px'},el('span',{},'Move the key that works to the top'),
+        el('div',{class:'unit onoff',id:'aiAuto',role:'group','aria-label':'Move the key that works to the top'},...[['on','On'],['off','Off']].map(([v,t])=>el('button',{type:'button','data-v':v,'aria-pressed':String((v==='on')===S.auto),onclick:()=>{S.auto=v==='on';persist();document.querySelectorAll('#aiAuto button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='on')===S.auto)))}},t)))),
+      howTo('gemini'),el('div',{class:'mut'},'AI keys version 6'));
     back?main.insertBefore(c,back):main.append(c);card();
   }
   setTimeout(()=>showFirst(false),900);
@@ -460,6 +473,7 @@ svg text{fill:var(--mut);font-size:11px}
 #dsRange{width:100%;padding:0;border:0;background:none;accent-color:var(--acc);min-height:34px}
 #photoBox{display:flex;flex-direction:column;gap:8px}#photoBox img{max-width:100%}#photoX{align-self:center;font-size:13px;padding:6px 14px}#delRow{display:flex;flex-direction:column;gap:6px;text-align:center}
 #backupCard{display:flex;flex-direction:column;gap:10px}#backupCard textarea{width:100%;font:12px monospace;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px}#bkAsk{display:flex;flex-direction:column;gap:8px}
+#exitBox #exitYes.pri{background:#2563c9;border-color:#2563c9;color:#fff}
 </style>
 
 <div class="wrap">
@@ -851,7 +865,7 @@ function render(){
   const wk=monday(sel),week=Array.from({length:7},(_,i)=>shift(wk,i));
   $('wkLabel').textContent=short(week[0])+' to '+short(week[6]);$('next').disabled=wk>=monday(today);
   $('days').innerHTML=week.map((d,i)=>{const has=day(d).items.length>0;const style=pref('dayMark'),state=style==='off'?'':dayState(d);return `<button type="button" data-day="${d}" class="${has?'has':''}${state?' '+state+' mark-'+style:''}" aria-pressed="${d===sel}" aria-label="${esc(nice(d))}${has?', food logged':''}${state?(state==='high'?', above calorie target':', within calorie target'):''}" ${d>today?'disabled':''}>${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}<b>${parse(d).getDate()}</b><i>${state?(state==='high'?'↑':'✓'):''}</i></button>`}).join('');
-  shape=docs.settings?.shape||store.get(LS+'-shape')||'bar';
+  shape=docs.settings?.shape||store.get(LS+'-shape')||'circle';
   const dots=(docs.settings?.dots??store.get(LS+'-dots'))!==false;
   document.querySelectorAll('[data-shape]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shape===shape));
   document.querySelectorAll('[data-dots]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.dots==='on')===dots));
@@ -1370,7 +1384,7 @@ const DSHAPES={rounded:18,circle:30,oval:30,square:4};
 let dsLocal;
 function dateShape(){
   const v=docs.settings?.dateShape??dsLocal??store.get(LS+'-dateShape');
-  return v&&(v.mode==='custom'||v.mode in DSHAPES)?{mode:v.mode,r:Math.max(0,Math.min(30,Number(v.r)||0))}:{mode:'rounded',r:18};
+  return v&&(v.mode==='custom'||v.mode in DSHAPES)?{mode:v.mode,r:Math.max(0,Math.min(30,Number(v.r)||0))}:{mode:'circle',r:30};
 }
 function paintDates(v=dateShape()){
   const root=document.documentElement,rad=v.mode==='circle'?'50%':v.mode==='oval'?'999px':v.r+'px';
@@ -1390,7 +1404,7 @@ $('dsRange').onchange=()=>saveDates({mode:'custom',r:Number($('dsRange').value)}
 let glassLocal;
 function glassGet(){
   const v=docs.settings?.glass??glassLocal??store.get('platelog-glass');
-  return v&&GLASS_MODES.includes(v.mode)&&Number.isFinite(v.t)?{mode:v.mode,t:Math.min(GMAX,Math.max(0,v.t))}:{mode:'medium',t:GLASS.medium};
+  return v&&GLASS_MODES.includes(v.mode)&&Number.isFinite(v.t)?{mode:v.mode,t:Math.min(GMAX,Math.max(0,v.t))}:{mode:'high',t:GLASS.high};
 }
 const GLASS_MODES=[...Object.keys(GLASS),'custom'];
 function paintGlass(){
@@ -1858,17 +1872,18 @@ $('ncPick').addEventListener('input',e=>{const f=PICK.find(([k])=>e.target.id===
 $('ncPick').addEventListener('change',e=>ncSave(ncRead(e.target.id.slice(3))));
 $('ncReset').onclick=()=>ncSave(null);
 
-const GREEN='#1f7a4d';
+const GREEN='#1f7a4d',BLUE='#2563c9';
 const SW=[['Green',GREEN],['Sage','#5f8a6f'],['Forest','#2f5d43'],['Mint','#2a9d7c'],['Teal','#0f7c86'],['Cyan','#0e86a8'],['Sky','#2b83c6'],['Blue','#2563c9'],['Navy','#2b4079'],['Indigo','#4b4fc4'],['Purple','#7445c7'],['Lavender','#8a74c9'],['Plum','#8a3d74'],['Pink','#c2347a'],['Rose','#b85670'],['Red','#c0392b'],['Coral','#d8604c'],['Orange','#c76212'],['Amber','#a97c0f'],['Brown','#8a5a3c'],['Slate','#55606e'],['Graphite','#33383d']];
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mix=(a,b,t)=>'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
 const lum=h=>{const [x,y,z]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*x+.7152*y+.0722*z};
 const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return(x+.05)/(y+.05)};
-let hue=null;
+let hueNow=null;
 function paint(){
   const st=document.documentElement.style,props=['--bg','--card','--line','--acc','--on'];
   ['--mut','--fg','--ok-soft','--hi-soft'].forEach(p=>st.removeProperty(p));
-  if(!hue||hue===GREEN){props.forEach(p=>st.removeProperty(p))}
+  const hue=hueNow||BLUE;
+  if(hue===GREEN){props.forEach(p=>st.removeProperty(p))}
   else{
     const dark=isDark(),bg=mix(dark?'#111313':'#f4f4f4',hue,.06),card=mix(dark?'#1c1f1f':'#ffffff',hue,dark?.07:.015),line=mix(dark?'#353939':'#dddddd',hue,.14);
     let acc=hue;for(let t=0;t<=1&&(ratio(acc,bg)<4.5||ratio(acc,card)<4.5);t+=.04)acc=mix(hue,dark?'#ffffff':'#000000',t);
@@ -1876,14 +1891,14 @@ function paint(){
     [bg,card,line,acc,on].forEach((v,i)=>st.setProperty(props[i],v));
   }
   paintDark();
-  const cur=hue||GREEN;$('hueIn').value=cur;
+  const cur=hue;$('hueIn').value=cur;
   document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hue===cur));
 }
 const okHue=h=>typeof h==='string'&&/^#[0-9a-f]{6}$/i.test(h);
 $('swatches').innerHTML=SW.map(([n,h])=>`<button type="button" class="sw" data-hue="${h}" aria-label="${n}" title="${n}" style="background:${h}"></button>`).join('');
-function chooseHue(h){hue=h;store.set(LS+'-hue',h);paint();if(ready)save('settings',{...docs.settings,hue:h})}
+function chooseHue(h){hueNow=h;store.set(LS+'-hue',h);paint();if(ready)save('settings',{...docs.settings,hue:h})}
 $('swatches').onclick=e=>{const b=e.target.closest('.sw');if(b)chooseHue(b.dataset.hue)};
-$('hueIn').oninput=e=>{hue=e.target.value;paint()};
+$('hueIn').oninput=e=>{hueNow=e.target.value;paint()};
 $('hueIn').onchange=e=>chooseHue(e.target.value);
 $('hueReset').onclick=()=>chooseHue(GREEN);
 
@@ -1905,7 +1920,7 @@ $('themeBtn').onclick=()=>{
 };
 new MutationObserver(()=>{themeLabel();paint();paintNutrients()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
-hue=store.get(LS+'-hue');if(!okHue(hue))hue=null;paint();
+hueNow=store.get(LS+'-hue');if(!okHue(hueNow))hueNow=null;paint();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{themeLabel();paint()});
 
 const moveWeek=n=>{const t=iso(new Date()),v=shift(sel,n*7);sel=v>t?t:v;render()};
@@ -1943,7 +1958,7 @@ $('setBtn').onclick=()=>{if(tab==='settings')showTab(backTab);else{backTab=tab;s
 $('setClose').onclick=()=>showTab(backTab);
 document.addEventListener('visibilitychange',()=>{const t=iso(new Date());if(!document.hidden&&t!==lastToday){if(sel===lastToday)sel=t;lastToday=t;offset=0;render()}});
 
-function localMode(){raw=store.get(LS)||{};docs=view();ready=true;if(okHue(docs.settings?.hue)){hue=docs.settings.hue;paint()}fillGoals();render();status('')}
+function localMode(){raw=store.get(LS)||{};docs=view();ready=true;if(okHue(docs.settings?.hue)){hueNow=docs.settings.hue;paint()}fillGoals();render();status('')}
 async function start(){
   render();
   const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
@@ -1962,7 +1977,7 @@ async function start(){
   const refresh=()=>{
     if(failed)return;
     ready=mainLoaded&&users().every(u=>u.id===MAIN||loaded.has(u.id));docs=view();
-    if(ready){clearTimeout(timer);status('');if(okHue(docs.settings?.hue)){hue=docs.settings.hue;paint()}if(first){fillGoals();first=false}}
+    if(ready){clearTimeout(timer);status('');if(okHue(docs.settings?.hue)){hueNow=docs.settings.hue;paint()}if(first){fillGoals();first=false}}
     render();
   };
   const follow=()=>{
