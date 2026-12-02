@@ -31,9 +31,10 @@ const kindOf=(status,body)=>{
   if(status===429||status===402||/quota|rate.?limit|resource_exhausted|insufficient_quota|credit balance|billing/.test(t))return'limit';
   if(status===403)return'bad_key';
   if(status===404||/model.{0,30}(not found|does not exist|not supported)|not_found/.test(t))return'bad_model';
+  if(status===503||status===500||status===502||/overloaded|high demand|unavailable/.test(t))return'busy';
   return'error';
 };
-const WHY={limit:'Limit reached or no credit left',bad_key:'Key was not accepted',bad_model:'Model name was not found',network:'Could not connect',timeout:'Took too long',bad_reply:'Reply could not be read',error:'Did not work',image:'Photo could not be read'};
+const WHY={limit:'Limit reached or no credit left',bad_key:'Key was not accepted',bad_model:'Model name was not found',busy:'Service is busy right now',network:'Could not connect',timeout:'Took too long',bad_reply:'Reply could not be read',error:'Did not work',image:'Photo could not be read'};
 const fail=(kind,status,msg)=>Object.assign(new Error(kind),{kind,status,msg});
 const errText=body=>{try{const j=JSON.parse(body);return String(j.error?.message||j.message||j.error||'').replace(/\s+/g,' ').slice(0,200)}catch{return String(body||'').replace(/\s+/g,' ').slice(0,120)}};
 async function post(url,headers,body,signal){
@@ -51,20 +52,28 @@ async function geminiModel(cfg,signal){
   let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':cfg.key},signal})}catch(e){if(signal.aborted)throw e;throw fail('network')}
   const text=await r.text();if(!r.ok)throw fail(kindOf(r.status,text),r.status,errText(text));
   let list=[];try{list=JSON.parse(text).models||[]}catch{}
-  const ok=list.filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini-[\d.]+-flash(?!-(lite|image|tts|live|audio))/.test(m.name)&&!/(image|tts|live|audio|thinking|embedding|exp|lite)/.test(m.name));
+  const ok=list.filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini-[\d.]+-flash/.test(m.name)&&!/(image|tts|live|audio|thinking|embedding|exp)/.test(m.name));
   const ver=m=>parseFloat((m.name.match(/gemini-([\d.]+)-flash/)||[0,0])[1]);
-  ok.sort((a,b)=>(/preview/.test(a.name)-/preview/.test(b.name))||ver(b)-ver(a));
+  const score=m=>(/lite/.test(m.name)?2:0)+(/preview/.test(m.name)?1:0);
+  ok.sort((a,b)=>score(a)-score(b)||ver(b)-ver(a));
   if(!ok.length)throw fail('bad_model',404,'No Flash model was available for this key');
-  return picked[cfg.key]=ok[0].name.replace(/^models\//,'');
+  return picked[cfg.key]=ok.map(m=>m.name.replace(/^models\//,''));
 }
 async function call(id,cfg,messages,images,signal){
   const typed=(cfg.model||'').trim();
-  const model=typed||(id==='gemini'?await geminiModel(cfg,signal):PROV[id].model);
+  const model=typed||(id==='gemini'?'':PROV[id].model);
   const last=messages.length-1;
   if(id==='gemini'){
     const contents=messages.map((m,i)=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content},...(i===last?images.map(im=>({inline_data:{mime_type:im.type,data:im.data}})):[])]}));
-    const j=await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.replace(/^models\//,''))}:generateContent`,{'x-goog-api-key':cfg.key},{contents,generationConfig:{responseMimeType:'application/json'}},signal);
-    return(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+    /* if one model is busy or missing, the next one Google offers for this key is tried */
+    const names=typed?[typed]:(await geminiModel(cfg,signal)).slice(0,4);let lastErr;
+    for(const name of names){
+      try{
+        const j=await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(name.replace(/^models\//,''))}:generateContent`,{'x-goog-api-key':cfg.key},{contents,generationConfig:{responseMimeType:'application/json'}},signal);
+        return(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+      }catch(e){lastErr=e;if(!(e.kind==='busy'||e.kind==='bad_model'))throw e}
+    }
+    throw lastErr;
   }
   if(id==='anthropic'){
     const msgs=messages.map((m,i)=>({role:m.role,content:i===last&&images.length?[...images.map(im=>({type:'image',source:{type:'base64',media_type:im.type,data:im.data}})),{type:'text',text:m.content}]:m.content}));
@@ -162,7 +171,7 @@ function showLimit(fails,limit){
    el('ul',{},
      el('li',{},unused?'Add another key. It will be tried when the others fail.':'Change the order or fix a key under Settings.'),
      el('li',{},'Use Gemini or another AI app: copy the prompt, paste it there, then paste the reply back. This needs no key.'),
-     el('li',{},limit?'Wait. Free limits usually reset after some time.':'Check each key and model name under Settings.')),
+     el('li',{},limit?'Wait. Free limits usually reset after some time.':fails.some(f=>f.kind==='busy')?'The service is busy. This is usually temporary, so try again in a minute.':'Check each key and model name under Settings.')),
    el('div',{class:'two'},
      el('button',{type:'button',class:'pri',onclick:openSettingsCard},unused?'Add another key':'Open AI keys'),
      el('button',{type:'button',onclick:e=>{const b=$('copyBtn');if(b&&b.offsetParent){closeModal();b.scrollIntoView({block:'center'});b.closest('details')?.setAttribute('open','')}else{const m=e.target.closest('.aiBox').querySelector('.aiHint');m.textContent='Open Add Food for the meal, then use “Use Gemini or another AI app” under the AI chat.'}}},'Use Gemini with prompt')),
@@ -215,7 +224,7 @@ function build(){
   if(main){
     const c=el('section',{class:'card',id:'aiKeysCard'},el('h2',{},'AI keys'),
       el('div',{class:'mut'},'Add a key from one or more AI services. The app uses the top one first. If it fails or its limit runs out, it tries the next. Only services with a key are used. Keys are stored on this phone only and are sent only to that service.'),
-      el('div',{id:'aiRows'}),howTo('gemini'),el('div',{class:'mut'},'AI keys version 3'));
+      el('div',{id:'aiRows'}),howTo('gemini'),el('div',{class:'mut'},'AI keys version 4'));
     back?main.insertBefore(c,back):main.append(c);card();
   }
   setTimeout(()=>showFirst(false),900);
