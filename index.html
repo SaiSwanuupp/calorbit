@@ -107,7 +107,7 @@ async function go(input,opts,asJson){
       return v;
     }catch(e){
       if(opts.signal?.aborted)throw new DOMException('Aborted','AbortError');
-      fails.push({id,kind:e.kind||(ctl.signal.aborted?'timeout':'error'),status:e.status,msg:e.msg});
+      fails.push({id,kind:e.kind||(ctl.signal.aborted?'timeout':'error'),status:e.status,msg:e.msg||(e.kind?undefined:e.name+': '+String(e.message).slice(0,150))});
     }finally{clearTimeout(timer);opts.signal?.removeEventListener('abort',stop)}
   }
   const limit=fails.some(f=>f.kind==='limit'),keyBad=fails.some(f=>f.kind==='bad_key'||f.kind==='bad_model');
@@ -193,7 +193,7 @@ function card(){
       el('div',{class:'two'},
         el('button',{type:'button',class:'pri',onclick:()=>{const v=read();if(!v.key){status.textContent='Paste a key first.';return}S.keys[id]=v;if(!persist()){status.textContent='This browser is blocking storage, so the key was not saved.';return}msgs[id]='Saved.';editing=null;card()}},'Save'),
         el('button',{type:'button',onclick:async()=>{const v=read();if(!v.key){status.textContent='Paste a key first.';return}status.textContent='Testing…';const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),30000);
-          try{const out=await call(id,v,[{role:'user',content:'Reply with only this JSON: {"ok":true}'}],[],ctl.signal);status.textContent=parseJson(out)?'Works. Tap Save to keep it.':WHY.bad_reply}catch(e){status.textContent=(WHY[e.kind]||WHY.error)+(e.status?' ('+e.status+')':'')+'.'+(e.msg?' '+e.msg:'')}finally{clearTimeout(t)}}},'Test')),
+          try{const out=await call(id,v,[{role:'user',content:'Reply with only this JSON: {"ok":true}'}],[],ctl.signal);status.textContent=parseJson(out)?'Works. Tap Save to keep it.':WHY.bad_reply}catch(e){status.textContent=(e.kind?(WHY[e.kind]||WHY.error):'Unexpected problem')+(e.status?' ('+e.status+')':'')+'.'+(e.msg?' '+e.msg:!e.kind?' '+e.name+': '+String(e.message).slice(0,150):'')}finally{clearTimeout(t)}}},'Test')),
       has?el('button',{type:'button',onclick:()=>{delete S.keys[id];persist();msgs[id]='';editing=null;card()}},'Remove key'):'',
       status);
     return el('div',{class:'aiItem open'},head,body);
@@ -215,7 +215,7 @@ function build(){
   if(main){
     const c=el('section',{class:'card',id:'aiKeysCard'},el('h2',{},'AI keys'),
       el('div',{class:'mut'},'Add a key from one or more AI services. The app uses the top one first. If it fails or its limit runs out, it tries the next. Only services with a key are used. Keys are stored on this phone only and are sent only to that service.'),
-      el('div',{id:'aiRows'}),howTo('gemini'));
+      el('div',{id:'aiRows'}),howTo('gemini'),el('div',{class:'mut'},'AI keys version 3'));
     back?main.insertBefore(c,back):main.append(c);card();
   }
   setTimeout(()=>showFirst(false),900);
