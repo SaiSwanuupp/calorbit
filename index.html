@@ -1504,7 +1504,15 @@ function renderWeight(){
     if(pace>(goal<last.w?Math.min(1,last.w*.01):.5))$('wgMsg').textContent+=' That is a fast pace. Consider a later date, or check with a doctor first.';
   }else if(target&&last&&last.w!==goal&&target<=today)$('wgMsg').textContent+=` · target date ${nice(target)} has arrived. Choose a new date to see the dotted line.`;
   else if(target)$('wgMsg').textContent+=` · target ${nice(target)}.`;
-  $('wTip').textContent='';
+  $('wTip').textContent=!goal?'':!target?'Add a target date to see how much to change this week.':'';
+  let wk=null;
+  if(plan){
+    const t0=Date.parse(plan.from.d),t1=Date.parse(target),mon=monday(today),sun=shift(mon,6),endD=sun<target?sun:target;
+    const at=d=>plan.from.w+(goal-plan.from.w)*clamp01((Date.parse(d)-t0)/(t1-t0));
+    wk={d:endD,w:r(at(endD))};
+    const delta=r(Math.abs(plan.from.w-wk.w));
+    $('wTip').textContent=delta>0?`This week: ${goal<last.w?'lose':'gain'} about ${delta}kg from your latest ${last.w}kg, so aim for ${wk.w}kg by ${nice(endD)}.`:`This week: stay near ${last.w}kg.`;
+  }
   document.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.w)===wDays));
   $('wCount').textContent=w.length>1?`${w.length} entries`:'';
   $('wList').innerHTML=w.length?w.slice().reverse().map(x=>`<div class="item"><span>${esc(nice(x.d))}</span><span class="row"><b>${x.w}kg</b><button type="button" data-wedit="${esc(x.d)}">Edit</button><button type="button" data-wdel="${esc(x.d)}">Remove</button></span></div>`).join(''):'<p class="mut">No weights saved yet.</p>';
@@ -1518,10 +1526,11 @@ function renderWeight(){
   [0,1,2,3,4].map(i=>r(lo+(hi-lo)*i/4)).forEach(v=>h+=`<line x1="44" x2="312" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="36" y="${Y(v)+4}" text-anchor="end">${v}</text>`);
   if(goal)h+=`<line x1="44" x2="312" y1="${Y(goal)}" y2="${Y(goal)}" stroke="var(--mut)" stroke-width="1" stroke-dasharray="8 5"/>`;
   if(plan)h+=`<line x1="${X(plan.from)}" y1="${Y(plan.from.w)}" x2="${X(plan.to)}" y2="${Y(goal)}" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 7"/><circle data-tip="${esc('Target '+nice(target)+': '+goal+'kg')}" cx="${X(plan.to)}" cy="${Y(goal)}" r="5" fill="var(--card)" stroke="var(--acc)" stroke-width="2" style="cursor:pointer"/>`;
+  if(wk)h+=`<circle data-tip="${esc('Aim for '+nice(wk.d)+': '+wk.w+'kg')}" cx="${X(wk)}" cy="${Y(wk.w)}" r="6" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/><text x="${Math.min(Math.max(X(wk),60),290)}" y="${Y(wk.w)-12}" text-anchor="middle" font-weight="600" fill="var(--acc)">${wk.w}</text>`;
   if(p.length>1)h+=`<polyline fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" points="${p.map(x=>X(x)+','+Y(x.w)).join(' ')}"/>`;
   h+=p.map(x=>{const tip=nice(x.d)+': '+x.w+'kg';return `<circle cx="${X(x)}" cy="${Y(x.w)}" r="${p.length>40?2:4}" fill="var(--acc)"/><circle data-tip="${esc(tip)}" cx="${X(x)}" cy="${Y(x.w)}" r="11" fill="transparent" style="cursor:pointer"><title>${esc(tip)}</title></circle>`}).join('');
   h+=p.length>1||plan?`<text x="44" y="292">${esc(short(p[0].d))}</text><text x="312" y="292" text-anchor="end">${esc(short(end))}</text>`:`<text x="178" y="292" text-anchor="middle">${esc(short(p[0].d))}</text>`;
-  $('wChart').innerHTML=h+`</svg><div class="mut" style="text-align:center">${goal?' Dashed line: goal '+goal+'kg.':''}${plan?' Solid line: your weights. Dotted line: path to your target.':''}</div>`;
+  $('wChart').innerHTML=h+`</svg><div class="mut" style="text-align:center">${goal?' Dashed line: goal '+goal+'kg.':''}${plan?' Solid line: your weights. Dotted line: path to your target.':''}${wk?' Big dot: your aim for this week.':''}</div>`;
 }
 
 const num=s=>{s=String(s).trim().replace(',','.');if(!s)return 0;const n=Number(s);return Number.isFinite(n)&&n>=0&&n<=100000?n:NaN};
@@ -1574,7 +1583,7 @@ function overList(d,t){
   MAC.forEach(([k,n])=>{if(LIMITS.includes(k)&&Number(g[k])&&t[k]>Number(g[k]))list.push({k,text:`${n} over by ${r(t[k]-g[k])}g`})});
   return list;
 }
-const DEFAULTS={overRing:false,dayMark:'tint',notice:true,macroMark:true,savePrev:true,mono:false,amoled:false,weekDot:true,anim:'oxygen',islands:true,ticks:true,microCircles:true,microWarn:true};
+const DEFAULTS={overRing:false,dayMark:'tint',notice:true,macroMark:true,savePrev:true,mono:false,amoled:false,weekDot:true,anim:'oxygen',islands:true,ticks:false,microCircles:true,microWarn:true};
 const pref=k=>docs.settings?.[k]??store.get(LS+'-'+k)??DEFAULTS[k];
 const monoOn=()=>isDark()&&pref('mono')===true, amoledOn=()=>isDark()&&pref('amoled')===true;
 $('darkCard').onclick=e=>{
@@ -1596,7 +1605,7 @@ const DSHAPES={rounded:18,circle:30,oval:30,square:4};
 let dsLocal;
 function dateShape(){
   const v=docs.settings?.dateShape??dsLocal??store.get(LS+'-dateShape');
-  return v&&(v.mode==='custom'||v.mode in DSHAPES)?{mode:v.mode,r:Math.max(0,Math.min(30,Number(v.r)||0))}:{mode:'circle',r:30};
+  return v&&(v.mode==='custom'||v.mode in DSHAPES)?{mode:v.mode,r:Math.max(0,Math.min(30,Number(v.r)||0))}:{mode:'rounded',r:18};
 }
 function paintDates(v=dateShape()){
   const root=document.documentElement,rad=v.mode==='circle'?'50%':v.mode==='oval'?'999px':v.r+'px';
@@ -1637,6 +1646,7 @@ $('glassCard').onclick=e=>{
 function syncLimitPrefs(){Object.keys(DEFAULTS).forEach(k=>{const v=pref(k),cur=typeof v==='boolean'?(v?'on':'off'):v;$('set-'+k).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cur))})}
 $('animCard').onclick=e=>{const b=e.target.closest('[data-v]');if(b){document.documentElement.classList.toggle('plain',b.dataset.v==='default');setPref('anim',b.dataset.v)}};
 $('noteCard').onclick=e=>{const b=e.target.closest('[data-v]');if(b)setPref('weekDot',b.dataset.v==='on')};
+$('microCard').addEventListener('click',e=>{const b=e.target.closest('[role=group] [data-v]');if(!b)return;setPref(b.closest('[role=group]').id.slice(4),b.dataset.v==='on')});
 $('limitCard').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const k=b.closest('[role=group]').id.slice(4),v=b.dataset.v;setPref(k,k==='dayMark'?v:v==='on')};
 /* a day is judged on calories only: 'ok' within target, 'high' above it, '' when there is nothing to judge */
 function dayState(d){const target=targetFor(d),items=day(d).items;return target&&items.length?(total(items).kcal>target?'high':'ok'):''}
