@@ -480,6 +480,11 @@ svg text{fill:var(--mut);font-size:11px}
 .mring{--c:#2a97a8;width:100%;max-width:68px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--c) calc(var(--pc)*1%),var(--line) 0);display:grid;place-items:center;position:relative}.mring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--card)}.mring span{position:relative;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}.mring.over{--c:#e5484d}
 .item .hl{display:block;margin-top:3px;color:var(--acc);font-size:11.5px}
 .hlrow{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.hlchip{padding:4px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line));background:color-mix(in srgb,var(--acc) 12%,transparent);font-size:12.5px}.hlchip.warn{border-color:#e5484d;background:color-mix(in srgb,#e5484d 12%,transparent)}
+#meals .item.food{margin-left:6px;width:calc(100% - 6px);padding-left:14px;border-left:2px solid color-mix(in srgb,var(--acc) 28%,var(--line))}
+.mlist{display:flex;flex-direction:column;margin:6px 0}.mrow{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.mrow:first-child{border-top:0}.mrow>div{flex:1;min-width:0;display:flex;flex-direction:column}.mrow b{font-size:17px}.mrow small{text-transform:none;font-size:12.5px;color:var(--mut)}.mrow strong{font-size:20px;font-variant-numeric:tabular-nums}.mrow strong.hot{color:#e5484d}
+.mring.sm{width:26px;max-width:26px;flex:none}.mring.sm::before{inset:5px}
+.mcaution{display:block;margin-top:6px;padding:6px 10px;border-radius:10px;border:1px solid #e5484d;background:color-mix(in srgb,#e5484d 10%,transparent);font-size:12.5px}
+.rtotal{margin:8px 0;font-size:13px}.mfoods{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:8px}.mfoods li{display:flex;flex-direction:column;gap:2px;font-size:13px}.mfoods li>span{color:var(--mut)}
 </style>
 
 <div class="wrap">
@@ -610,6 +615,8 @@ svg text{fill:var(--mut);font-size:11px}
   </section>
   <section class="card" id="microCard"><h2>Micronutrients</h2>
    <div class="mut">Estimates iron, calcium, potassium, sodium, magnesium, zinc and vitamins A, C, D, B12 and folate for dishes in your meal history, using AI. They appear as highlights on dishes and meal ratings, and as circles under Dinner. Goals use US/Canada reference intakes for your sex and age. Height does not change them.</div>
+   <div class="sline"><span>Show as circles</span><div class="unit onoff" id="set-microCircles" role="group" aria-label="Show micronutrients as circles"><button type="button" data-v="on" aria-pressed="false">On</button><button type="button" data-v="off" aria-pressed="false">Off</button></div></div>
+   <div class="mut">Off shows a list with larger text and small circles.</div>
    <button type="button" id="microCalc" class="pri">Calculate micronutrients for meal history</button>
    <div class="mut" id="microMsg" role="status"></div>
   </section>
@@ -1022,8 +1029,11 @@ function microDayHtml(items){
   const t=sumMicro(items),g=microGoals();
   if(!items.length)return`<div class="mut">Nothing logged yet.</div>`;
   if(!t.have)return`<div class="mut">No micronutrient data for today's foods yet. Add foods with AI, or use Settings, then Calculate micronutrients.</div>`;
-  return`<div class="mgrid">${MICRO.map(([k,n,u])=>{const pc=g[k]?t.sum[k]/g[k]*100:0,lim=k==='na';
-    return`<div class="mcell"><div class="mring${lim&&pc>100?' over':''}" style="--pc:${Math.min(100,pc).toFixed(1)}" role="img" aria-label="${esc(n)} ${Math.round(pc)}% of daily ${lim?'limit':'goal'}"><span>${Math.round(pc)}%</span></div><b>${esc(n)}</b><small>${mfmt(t.sum[k])} / ${lim?'max ':''}${mfmt(g[k])} ${u}</small></div>`}).join('')}</div>`+
+  const circles=pref('microCircles'),over=MICRO.filter(([k])=>g[k]&&t.sum[k]>g[k]);
+  const cell=([k,n,u])=>{const pc=g[k]?t.sum[k]/g[k]*100:0,lim=k==='na',cls=`mring${lim&&pc>100?' over':''}${circles?'':' sm'}`,ring=`<div class="${cls}" style="--pc:${Math.min(100,pc).toFixed(1)}" role="img" aria-label="${esc(n)} ${Math.round(pc)}% of daily ${lim?'limit':'goal'}">${circles?`<span>${Math.round(pc)}%</span>`:''}</div>`,amt=`${mfmt(t.sum[k])} / ${lim?'max ':''}${mfmt(g[k])} ${u}`;
+    return circles?`<div class="mcell">${ring}<b>${esc(n)}</b><small>${amt}</small></div>`:`<div class="mrow">${ring}<div><b>${esc(n)}</b><small>${amt}</small></div><strong class="${pc>100?'hot':''}">${Math.round(pc)}%</strong></div>`};
+  return(circles?`<div class="mgrid">${MICRO.map(cell).join('')}</div>`:`<div class="mlist">${MICRO.map(cell).join('')}</div>`)+
+    (over.length?`<div class="mcaution" role="status">⚠ Above the daily ${over.some(x=>x[0]!=='na')?'goal':'limit'}: ${over.map(([k,n])=>esc(n)+' '+Math.round(t.sum[k]/g[k]*100)+'%').join(', ')}.${over.some(x=>x[0]==='na')?' Sodium is over its daily limit.':''}</div>`:'')+
     `<div class="mut">Daily goals for ${esc(microWho())} (US/Canada reference intakes; sodium is a limit).${t.miss?` ${t.miss} food${t.miss>1?'s have':' has'} no data yet.`:''}</div>`;
 }
 let microOpen=false;
@@ -1068,6 +1078,38 @@ async function calcMicro(){
   const left=dishesForMicro().length;
   microMsg((done?`Done: ${done} dish${done>1?'es':''} updated. `:'')+(stop||(bad?`${bad} could not be read. `:'')+(left?`Tap again for the other ${left}.`:'All dishes are done.')));
   $('microCalc').disabled=!ai;
+}
+
+/* micronutrient rating for one day: how well the day covers each nutrient for the calories eaten; sodium counts against */
+function microRate(d){
+  const items=day(d).items,t=sumMicro(items);if(!t.have)return null;
+  const g=microGoals(),kcal=total(items).kcal,target=targetFor(d)||Number(docs.settings?.goals?.kcal)||2000,frac=Math.max(.4,kcal/target);
+  const per=MICRO.map(([k,n])=>{const pc=t.sum[k]/g[k]*100,q=pc/100/frac,lim=k==='na';return{k,n,pc,q,lim,s:lim?clamp01((1.5-q)/.5):clamp01(q/.8)}});
+  const stars=half(per.reduce((a,x)=>a+x.s,0)/per.length*5);
+  return{stars,low:per.filter(x=>!x.lim&&x.s<.5).sort((a,b)=>a.q-b.q).slice(0,4),over:per.filter(x=>x.pc>100),per,miss:t.miss};
+}
+function microFoods(d,k){
+  const list=day(d).items.map(i=>({name:i.name,v:itemMicro(i)?.[k]||0})).filter(x=>x.v>0),tot=list.reduce((a,x)=>a+x.v,0);
+  return list.sort((a,b)=>b.v-a.v).filter(x=>x.v/tot>=.1).slice(0,3).map(x=>x.name);
+}
+let mrOpen=false;
+function microRatingHtml(d){
+  const m=microRate(d);
+  if(!m)return`<div class="rmeal"><div class="row between"><b class="rname">Micronutrients</b><span class="mut">No data</span></div><small>Use Settings, then Calculate micronutrients, or log foods with AI.</small></div>`;
+  const g=microGoals();
+  return`<div class="rmeal"><div class="row between"><b class="rname">Micronutrients</b><span class="rscore">${starsHtml(m.stars)}<b>${m.stars}</b></span></div>`+
+    `<small>${esc(m.low.length?'Improve: low in '+m.low.map(x=>x.n).join(', '):'Well covered')}</small>`+
+    (m.over.length?`<small class="mcaution">⚠ Above the daily ${m.over.some(x=>!x.lim)?'goal':'limit'}: ${m.over.map(x=>esc(x.n)+' '+Math.round(x.pc)+'%').join(', ')}</small>`:'')+
+    `<button type="button" class="rtoggle" data-mr="1" aria-expanded="${mrOpen}">${mrOpen?'Hide details':'Which foods have each nutrient'}</button>`+
+    (mrOpen?`<ul class="mfoods">${m.per.map(x=>{const f=microFoods(d,x.k);return`<li><b>${esc(x.n)} <span class="mut">${Math.round(x.pc)}% of ${x.lim?'limit':'goal'}</span></b><span>${f.length?esc(f.join(', ')):'No logged food has it'}</span></li>`}).join('')}</ul><div class="mut">Goals for ${esc(microWho())}.${m.miss?` ${m.miss} food${m.miss>1?'s have':' has'} no data.`:''}</div>`:'')+`</div>`;
+}
+function microWeekHtml(days){
+  const rs=days.map(microRate).filter(Boolean);if(!rs.length)return'';
+  const cnt=(f)=>{const c={};rs.forEach(r=>f(r).forEach(n=>c[n]=(c[n]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>=2||rs.length<2).slice(0,3)};
+  const low=cnt(r=>r.low.map(x=>x.n)),over=cnt(r=>r.over.map(x=>x.n));
+  return`<div class="rep"><div class="row between"><span class="rname">Micronutrients</span><span><span class="stars">★</span> ${mean(rs.map(r=>r.stars))} · ${rs.length} ${rs.length===1?'day':'days'}</span></div>`+
+    (low.length?`<small class="rfix">Improve: often low in ${low.map(([n,c])=>esc(n)+' ('+c+' of '+rs.length+')').join(', ')}</small>`:'<small>Nutrients were well covered.</small>')+
+    (over.length?`<small class="mcaution">⚠ Often above the daily goal: ${over.map(([n,c])=>esc(n)+' ('+c+' of '+rs.length+')').join(', ')}</small>`:'')+`</div>`;
 }
 const portionOf=i=>(i.w?(i.g||i.w)/i.w:(i.share||1))*(i.n||1);
 function reviewRows(list){
@@ -1129,9 +1171,7 @@ function reviewHtml(d,meal,x){
   const cells=o=>KEYS.map(k=>`<td>${k==='kcal'?Math.round(o[k]):r(o[k])+'<span class="lc">g</span>'}</td>`).join('');
   const points=l=>l.map(p=>`<li><b>${esc(p.title)}</b><span>${esc(p.text)}</span></li>`).join('');
   return `<div class="review">`+(v?`<div class="rover"><span class="mut">Overall rating</span><b>${v.rating} / 5</b>${starsHtml(v.rating)}<small>${saved?'✨ AI review':'Quick review from your numbers'}</small></div><p>${esc(v.summary)}</p>`:'')+
-    `<h3>Nutritional breakdown <span class="mut">(estimated)</span></h3><table class="btable"><thead><tr><th scope="col">Kcal</th><th scope="col">Protein</th><th scope="col">Carbs</th><th scope="col">Fat</th><th scope="col">Fiber</th></tr></thead><tbody>`+
-    rows.map(o=>`<tr class="bn"><th colspan="5" scope="rowgroup">${esc(o.name)}${o.amount?` <span class="mut lc">${esc(o.amount)}</span>`:''}</th></tr><tr class="bv">${cells(o)}</tr>`).join('')+
-    `<tr class="bn tot"><th colspan="5" scope="rowgroup">Total</th></tr><tr class="bv tot">${cells(sum)}</tr></tbody></table>`+
+    `<div class="rtotal"><b>Total</b> ${Math.round(sum.kcal)} kcal · Protein ${r(sum.p)}g · Carbs ${r(sum.c)}g · Fat ${r(sum.f)}g · Fiber ${r(sum.fb)}g</div>`+
     microReviewHtml(mealList(d,meal))+
     (v?(v.good.length?`<h3>What works well</h3><ul>${points(v.good)}</ul>`:'')+
       `<h3>${v.tweaks.length?(v.goal?`What can improve: reach ${v.goal} / 5`:'What can improve'):'What can improve'}</h3>`+(v.tweaks.length?`<ol>${points(v.tweaks)}</ol>`:`<p class="mut">Nothing big to fix in the numbers.${saved?'':' The quick review cannot judge vitamins or food quality; the AI review can.'}</p>`):'')+
@@ -1178,10 +1218,11 @@ function renderRatings(){
   if(!logged){$('rBody').innerHTML=`<p class="mut">No food was logged on ${esc(nice(d))}.</p>`;return}
   $('rBody').innerHTML=`<div class="row between rhead"><span>${esc(nice(d))}</span><b>${score?'Day rating ★ '+score+' / 5':''}</b></div>`+(score?'':'<p class="mut">Set your daily goals on the Goals tab to get ratings.</p>')+
     all.map(([m,x])=>{const open=x&&rv.key===d+'|'+m;return `<div class="rmeal"><div class="row between"><b class="rname">${MEAL_ICON[m]}${m}</b>${x?.stars?`<span class="rscore">${starsHtml(x.stars)}<b>${x.stars}</b></span>`:`<span class="mut">${x?'No rating':'Not logged'}</span>`}</div>`+
-      (x?(x.stars&&!open?`<small>${esc(x.tips.length?'Improve: '+x.tips.join(' · '):'Well balanced')}</small>`:'')+(open?reviewHtml(d,m,x):'')+`<button type="button" class="rtoggle" data-rev="${m}" aria-expanded="${!!open}">${open?'Hide review':'View full review'}</button>`:'')+'</div>'}).join('');
+      (x?(x.stars&&!open?`<small>${esc(x.tips.length?'Improve: '+x.tips.join(' · '):'Well balanced')}</small>`:'')+(open?reviewHtml(d,m,x):'')+`<button type="button" class="rtoggle" data-rev="${m}" aria-expanded="${!!open}">${open?'Hide review':'View full review'}</button>`:'')+'</div>'}).join('')+microRatingHtml(d);
 }
 $('rBody').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.mr){mrOpen=!mrOpen;renderRatings();return}
   if(b.dataset.rev){const key=rDay()+'|'+b.dataset.rev;openReview(rv.key===key?'':key);renderRatings();if(rv.key)b.blur();return}
   if(b.dataset.airev)runReview(b.dataset.airev);
   if(b.dataset.rcopy)copyReview(b.dataset.rcopy);
@@ -1230,7 +1271,7 @@ function renderReport(){
     }
     return `<div class="rep"><div class="row between"><b>${n}</b><span>${a}${u}${goal?' / '+r(goal):''}</span></div><small>${verdict}</small></div>`}).join('');
   h+=on+off?`<div class="mut">${on} on target, ${off} to work on. On target means within 10% of your goal. For protein and fiber, going above also counts. Results depend on complete logging.</div>`:'<div class="mut">Set your daily goals on the Goals tab to see where you can improve.</div>';
-  h+=weekRatings(days);
+  h+=weekRatings(days)+microWeekHtml(days);
   const hadBurn=Number(g.kcal)&&days.some(d=>day(d).items.length&&burned(d));
   $('report').innerHTML=h+(hadBurn?'<div class="mut">The calorie target above includes the average calories burned on your logged days.</div>':'')+burnHtml;
 }
@@ -1474,7 +1515,7 @@ function overList(d,t){
   MAC.forEach(([k,n])=>{if(LIMITS.includes(k)&&Number(g[k])&&t[k]>Number(g[k]))list.push({k,text:`${n} over by ${r(t[k]-g[k])}g`})});
   return list;
 }
-const DEFAULTS={overRing:false,dayMark:'tint',notice:true,macroMark:true,savePrev:true,mono:false,amoled:false,weekDot:true,anim:'oxygen',islands:true,ticks:true};
+const DEFAULTS={overRing:false,dayMark:'tint',notice:true,macroMark:true,savePrev:true,mono:false,amoled:false,weekDot:true,anim:'oxygen',islands:true,ticks:true,microCircles:true};
 const pref=k=>docs.settings?.[k]??store.get(LS+'-'+k)??DEFAULTS[k];
 const monoOn=()=>isDark()&&pref('mono')===true, amoledOn=()=>isDark()&&pref('amoled')===true;
 $('darkCard').onclick=e=>{
