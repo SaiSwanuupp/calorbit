@@ -497,7 +497,7 @@ svg text{fill:var(--mut);font-size:11px}
 .mbar2 small{text-transform:none;font-size:12px;color:var(--mut)}.mbar2 .mwarn{color:#e5484d;font-weight:600}
 .mbar2.ulx{background:color-mix(in srgb,#e5484d 14%,transparent);border-color:#e5484d}.mbar2.ulx .mcap{background:color-mix(in srgb,#e5484d 30%,var(--line))}.mbar2.ulx .mfill{background:#e5484d}
 @media (prefers-reduced-motion:reduce){.mfill{transition:none}}
-.urow .uinfo{display:block;text-transform:none;white-space:normal;font-size:11.5px;color:var(--mut);margin-top:1px}.udl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:13px}.udl dt{color:var(--mut)}.udl dd{margin:0;text-transform:none;min-width:0}#uInfo{padding:10px 12px;border:1px solid var(--line);border-radius:14px}
+.urow .uinfo{display:block;text-transform:none;white-space:normal;font-size:11.5px;color:var(--mut);margin-top:1px}.udl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:13px}.udl dt{color:var(--mut)}.udl dd{margin:0;text-transform:none;min-width:0}#uInfo{padding:10px 12px;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;gap:10px}#uInfo[hidden]{display:none}#uInfo select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;padding:8px;text-transform:none;width:100%}
 </style>
 
 <div class="wrap">
@@ -715,7 +715,17 @@ svg text{fill:var(--mut);font-size:11px}
  <form class="card" id="uForm" novalidate hidden>
   <label>Name<input id="uName" maxlength="20" autocomplete="off" placeholder="Name"></label>
   <div><div class="mut" style="margin-bottom:6px">Choose an avatar</div><div id="uAvs" role="group" aria-label="Avatar"></div></div>
-  <div id="uInfo" hidden></div>
+  <div id="uInfo" hidden>
+   <div class="mut" style="margin-bottom:8px">Profile details</div>
+   <div class="sline"><span>Sex</span><div class="unit onoff" id="uSex" role="group" aria-label="Sex"><button type="button" data-us="f" aria-pressed="false">Female</button><button type="button" data-us="m" aria-pressed="false">Male</button></div></div>
+   <label>Date of birth<input id="uDob" type="date"></label>
+   <div class="two"><label><span>Height <span class="lc">(cm)</span></span><input id="uCm" inputmode="decimal"></label><label><span>Weight <span class="lc">(kg)</span></span><input id="uKg" inputmode="decimal"></label></div>
+   <label><span>Goal weight <span class="lc">(kg)</span></span><input id="uGoalW" inputmode="decimal" placeholder="Optional"></label>
+   <label>Purpose<select id="uPur"><option value="">Not set</option><option value="lose">Lose weight</option><option value="keep">Maintain weight</option><option value="gain">Gain weight</option><option value="muscle">Build muscle</option></select></label>
+   <label>Activity<select id="uAct"><option value="">Not set</option><option value="1.2">Mostly sitting</option><option value="1.375">On my feet part of the day</option><option value="1.55">On my feet most of the day</option></select></label>
+   <div class="mut" id="uGoalsLine"></div>
+   <div class="mut">Changing these does not change the daily calorie goals. To work new goals out, switch to this user and use the plan on the Goals tab.</div>
+  </div>
   <div class="err" id="uErr" role="alert"></div>
   <button class="pri" id="uSave">Register</button><button type="button" id="uCancel">Cancel</button>
   <div id="uDelBox"><button type="button" id="uDel">Delete user</button><div class="mut" id="uDelNote">Deleting removes this user’s food, exercise, weight and goals, including their foods in meal history. This cannot be undone.</div></div>
@@ -2377,7 +2387,28 @@ async function start(){
 }
 
 /* users screen */
-let uEdit=null, uAvatar=AVATARS[0];
+let uEdit=null, uAvatar=AVATARS[0], uSexV='';
+const drawUSex=()=>$('uSex').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.us===uSexV));
+document.addEventListener('click',e=>{const b=e.target.closest('#uSex [data-us]');if(b){uSexV=uSexV===b.dataset.us?'':b.dataset.us;drawUSex()}});
+/* read the edited details of one profile; returns {err} or the changes to write */
+function profileChanges(id){
+  const p=prefix(id),inf=profileInfo(users().find(u=>u.id===id)),d=inf.data,old=d.plan,today=iso(new Date());
+  const dob=$('uDob').value,age=ageFromDob(dob);
+  if(dob&&!(age>=1&&age<=110))return{err:'Check the date of birth.'};
+  const num_=(el,lo,hi,what)=>{const v=$(el).value.trim().replace(',','.');if(!v)return 0;const n=Number(v);return n>=lo&&n<=hi?n:NaN};
+  const cm=num_('uCm',50,250),kg=num_('uKg',20,400),gw=num_('uGoalW',30,300);
+  if(Number.isNaN(cm))return{err:'Height must be between 50 and 250 cm.'};
+  if(Number.isNaN(kg))return{err:'Weight must be between 20 and 400 kg.'};
+  if(Number.isNaN(gw))return{err:'Goal weight must be between 30 and 300 kg.'};
+  const plan={...old};
+  [['sex',uSexV],['purpose',$('uPur').value]].forEach(([k,v])=>{if(v)plan[k]=v;else delete plan[k]});
+  if($('uAct').value)plan.activity=Number($('uAct').value);else delete plan.activity;
+  if(dob){plan.dob=dob;plan.age=age}else{delete plan.dob;if(!old.age)delete plan.age}
+  const mk=st=>{const n={...st,plan};if(cm)n.heightCm=cm;else delete n.heightCm;if(gw)n.weightGoal=gw;else{delete n.weightGoal;delete n.weightDate}return n};
+  const changes=id===MAIN?[['settings',mk(raw.settings||{})]]:[[p+'me',mk(raw[p+'me']||{})]];
+  if(kg&&kg!==d.w){const key=p+'d-'+today;changes.push([key,{items:[],...(raw[key]||{}),weight:kg}])}
+  return{changes};
+}
 const AVHUES=[22,210,38,45,190,110,28,320,35,265,250,200,215,340,150,290,175,0];
 const avHtml=a=>`<span class="av" style="--h:${AVHUES[Math.max(0,AVATARS.indexOf(a))]}" aria-hidden="true">${AVATARS.includes(a)?a:AVATARS[0]}</span>`;
 
@@ -2400,7 +2431,7 @@ function profileInfo(u){
     ['Daily goals',g.kcal?`${g.kcal} kcal · P ${g.p}g · C ${g.c}g · F ${g.f}g · Fiber ${g.fb}g`:'']
   ];
   const short=[plan.sex==='f'?'Female':plan.sex==='m'?'Male':'',age?age+' y':'',cm?r(cm)+' cm':'',lastW?r(lastW)+' kg':'',g.kcal?g.kcal+' kcal':''].filter(Boolean).join(' · ');
-  return{rows:rows.filter(x=>x[1]),short};
+  return{rows:rows.filter(x=>x[1]),short,data:{plan,cm,w:lastW,goalW:Number(st.weightGoal)||0,g}};
 }
 function drawUsers(){
   const id=activeId();
@@ -2415,7 +2446,8 @@ function userForm(u){
   $('uName').value=u?.name||'';$('uErr').textContent='';$('uSave').textContent=u?'Save':'Next';
   $('uTitle').textContent=u?'Edit user':'Register user';
   $('uDelBox').hidden=!u||u.id===MAIN;$('uDel').textContent='Delete user';
-  {const box=$('uInfo');if(u){const rows=profileInfo(u).rows;box.innerHTML=`<div class="mut" style="margin-bottom:6px">Profile details</div>`+(rows.length?`<dl class="udl">${rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:'<div class="mut">No details yet. They come from the plan questions on the Goals tab.</div>');box.hidden=false}else box.hidden=true}
+  {const box=$('uInfo');if(u){const d=profileInfo(u).data,pl=d.plan;uSexV=pl.sex||'';drawUSex();$('uDob').value=pl.dob||'';$('uDob').max=iso(new Date());$('uCm').value=d.cm?r(d.cm):'';$('uKg').value=d.w?r(d.w):'';$('uGoalW').value=d.goalW?r(d.goalW):'';$('uPur').value=pl.purpose||'';$('uAct').value=pl.activity?String(pl.activity):'';
+    $('uGoalsLine').textContent=d.g.kcal?`Daily goals: ${d.g.kcal} kcal · P ${d.g.p}g · C ${d.g.c}g · F ${d.g.f}g · Fiber ${d.g.fb}g`:'No daily goals set yet.';box.hidden=false}else box.hidden=true}
   $('uPick').hidden=true;$('uForm').hidden=false;drawAvatars();$('userSheet').scrollTop=0;
 }
 function closeUsers(){$('userSheet').hidden=true;document.body.style.overflow=''}
@@ -2442,7 +2474,10 @@ $('uForm').onsubmit=e=>{
   const name=$('uName').value.trim();
   if(!name){$('uErr').textContent='Enter a name.';return}
   if(users().some(u=>u.id!==uEdit&&u.name.toLowerCase()===name.toLowerCase())){$('uErr').textContent='That name is already used.';return}
-  if(uEdit){writeRaw([['profiles',{list:users().map(u=>u.id===uEdit?{...u,name,avatar:uAvatar}:u)}]]);userList();return}
+  if(uEdit){
+    const c=profileChanges(uEdit);if(c.err){$('uErr').textContent=c.err;return}
+    writeRaw([['profiles',{list:users().map(u=>u.id===uEdit?{...u,name,avatar:uAvatar}:u)}],...c.changes]);goalFilled=false;userList();return
+  }
   if(users().length>=MAXUSERS)return;
   openPlan({name,avatar:uAvatar});
 };
