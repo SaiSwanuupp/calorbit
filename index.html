@@ -497,6 +497,7 @@ svg text{fill:var(--mut);font-size:11px}
 .mbar2 small{text-transform:none;font-size:12px;color:var(--mut)}.mbar2 .mwarn{color:#e5484d;font-weight:600}
 .mbar2.ulx{background:color-mix(in srgb,#e5484d 14%,transparent);border-color:#e5484d}.mbar2.ulx .mcap{background:color-mix(in srgb,#e5484d 30%,var(--line))}.mbar2.ulx .mfill{background:#e5484d}
 @media (prefers-reduced-motion:reduce){.mfill{transition:none}}
+.urow .uinfo{display:block;text-transform:none;white-space:normal;font-size:11.5px;color:var(--mut);margin-top:1px}.udl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:13px}.udl dt{color:var(--mut)}.udl dd{margin:0;text-transform:none;min-width:0}#uInfo{padding:10px 12px;border:1px solid var(--line);border-radius:14px}
 </style>
 
 <div class="wrap">
@@ -714,6 +715,7 @@ svg text{fill:var(--mut);font-size:11px}
  <form class="card" id="uForm" novalidate hidden>
   <label>Name<input id="uName" maxlength="20" autocomplete="off" placeholder="Name"></label>
   <div><div class="mut" style="margin-bottom:6px">Choose an avatar</div><div id="uAvs" role="group" aria-label="Avatar"></div></div>
+  <div id="uInfo" hidden></div>
   <div class="err" id="uErr" role="alert"></div>
   <button class="pri" id="uSave">Register</button><button type="button" id="uCancel">Cancel</button>
   <div id="uDelBox"><button type="button" id="uDel">Delete user</button><div class="mut" id="uDelNote">Deleting removes this user’s food, exercise, weight and goals, including their foods in meal history. This cannot be undone.</div></div>
@@ -729,7 +731,8 @@ svg text{fill:var(--mut);font-size:11px}
   <section class="card"><h2>Your details</h2>
    <div class="sline"><span>Sex used for the formula</span><div class="unit onoff" id="plSex" role="group" aria-label="Sex used for the formula"><button type="button" data-sx="f" aria-pressed="false">Female</button><button type="button" data-sx="m" aria-pressed="false">Male</button></div></div>
    <div class="sline" id="plPregBox" hidden><span>Pregnant or breastfeeding?</span><div class="unit onoff" id="plPreg" role="group" aria-label="Pregnant or breastfeeding"><button type="button" data-pg="yes" aria-pressed="false">Yes</button><button type="button" data-pg="no" aria-pressed="false">No</button></div></div>
-   <div class="two"><label>Age (years)<input id="plAge" inputmode="numeric"></label><label><span>Weight <span class="lc">(kg)</span></span><input id="plKg" inputmode="decimal"></label></div>
+   <div class="mut" id="plDobHint" role="note"></div>
+   <div class="two"><label>Date of birth<input id="plDob" type="date"></label><label><span>Weight <span class="lc">(kg)</span></span><input id="plKg" inputmode="decimal"></label></div>
    <div class="sline"><span class="mut">Your height</span><div class="unit onoff" id="plUnit" role="group" aria-label="Height unit"><button type="button" data-pun="cm" aria-pressed="false"><span class="lc">cm</span></button><button type="button" data-pun="ft" aria-pressed="false"><span class="lc">ft/in</span></button></div></div>
    <div class="row hrow"><label id="plCmBox"><span class="lc">cm</span><input id="plCm" inputmode="decimal"></label><label id="plFtBox"><span class="lc">ft</span><input id="plFt" inputmode="numeric"></label><label id="plInBox"><span class="lc">in</span><input id="plIn" inputmode="decimal"></label></div>
    <label id="plTargetBox" hidden><span>Target weight <span class="lc">(kg)</span>, optional</span><input id="plTarget" inputmode="decimal"></label>
@@ -856,6 +859,17 @@ function users(){
 }
 const activeId=()=>users().some(u=>u.id===who)?who:MAIN;
 const activeUser=()=>users().find(u=>u.id===activeId());
+
+/* age in whole years from a date of birth (YYYY-MM-DD); 0 when it is missing or not a real date */
+function ageFromDob(d){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d||''));if(!m)return 0;
+  const t=new Date(),by=+m[1],bm=+m[2],bd=+m[3];
+  if(new Date(by,bm-1,bd).getMonth()!==bm-1)return 0;
+  let a=t.getFullYear()-by;if(t.getMonth()+1<bm||(t.getMonth()+1===bm&&t.getDate()<bd))a--;
+  return a>=0?a:0;
+}
+/* a profile's age: from the date of birth when there is one, so it keeps growing with the years */
+const planAge=pl=>ageFromDob(pl?.dob)||Number(pl?.age)||0;
 const prefix=id=>id===MAIN?'':id+'_';
 const OTHER=/^(u[a-z0-9]+)_(.+)$/;
 const pick=(o,yes)=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>PERSONAL.includes(k)===yes));
@@ -1048,7 +1062,7 @@ function setMicro(entries){
 }
 /* daily reference intakes (US/Canada DRI, adults 19+). Height does not change them. Sodium is a limit. */
 function microDefaults(){
-  const pl=docs.settings?.plan||{},f=pl.sex==='f',age=Number(pl.age)||30,b=age>70?3:age>50?2:age>30?1:0;
+  const pl=docs.settings?.plan||{},f=pl.sex==='f',age=planAge(pl)||30,b=age>70?3:age>50?2:age>30?1:0;
   return{fe:f?(b<2?18:8):8,ca:f?(b<2?1000:1200):(b===3?1200:1000),k:f?2600:3400,na:2300,mg:(f?[310,320,320,320]:[400,420,420,420])[b],zn:f?8:11,va:f?700:900,vc:f?75:90,vd:b===3?20:15,b12:2.4,fol:400,
     vk:f?90:120,ve:15,b1:f?1.1:1.2,b2:f?1.1:1.3,b3:f?14:16,b6:b>=2?(f?1.5:1.7):1.3,p:700,se:55,cu:900,mn:f?1.8:2.3,io:150,ch:f?425:550};
 }
@@ -1056,7 +1070,7 @@ function microGoals(){
   const d=microDefaults(),o=docs.settings?.mgoals||{};
   return Object.fromEntries(Object.entries(d).map(([k,v])=>[k,Number(o[k])>0?Number(o[k]):v]));
 }
-const microWho=()=>{const pl=docs.settings?.plan||{};return`a ${pl.sex==='f'?'woman':'man'}${Number(pl.age)?' aged '+Math.floor(pl.age):''}`};
+const microWho=()=>{const pl=docs.settings?.plan||{};return`a ${pl.sex==='f'?'woman':'man'}${planAge(pl)?' aged '+planAge(pl):''}`};
 const mfmt=v=>v>=100?String(Math.round(v)):String(Math.round(v*10)/10);
 
 /* Tolerable Upper Intake Levels for adults (National Academies DRI). They are the same for men and women.
@@ -1068,7 +1082,7 @@ const NEED_NA=1500;
 /* one colour per nutrient; red is kept for going over the upper limit */
 const MICRO_COL={fe:'#c07a2c',ca:'#4f86d9',k:'#8b5fd0',na:'#7c8aa0',mg:'#2a9d8f',zn:'#6aa84f',va:'#e6a21a',vc:'#f08a24',vd:'#e0c01e',b12:'#d65d9a',fol:'#47b36a',vk:'#2f7d4f',ve:'#a3b33a',b1:'#5ab4e5',b2:'#7a8cf0',b3:'#b06ad6',b6:'#d98b6a',p:'#9aa05a',se:'#58a6a6',cu:'#b5733a',mn:'#a05fa0',io:'#3f6fb5',ch:'#e07aa0'};
 const mcol=k=>MICRO_COL[k]||'#2a97a8';
-const microUL=()=>{const age=Number(docs.settings?.plan?.age)||30,u={...MICRO_UL};if(age>50)u.ca=2000;if(age>70)u.p=3000;return u};
+const microUL=()=>{const age=planAge(docs.settings?.plan)||30,u={...MICRO_UL};if(age>50)u.ca=2000;if(age>70)u.p=3000;return u};
 function ulOver(items){
   const ul=microUL(),all=Object.fromEntries(MICRO_ALL.map(([k])=>[k,0])),sup={...all};
   items.forEach(i=>{const m=itemMicro(i);if(!m)return;const isSup=!!microMap()[nameKey(i.name)]?.a;MICRO_ALL.forEach(([k])=>{all[k]+=m[k]||0;if(isSup)sup[k]+=m[k]||0})});
@@ -2366,9 +2380,31 @@ async function start(){
 let uEdit=null, uAvatar=AVATARS[0];
 const AVHUES=[22,210,38,45,190,110,28,320,35,265,250,200,215,340,150,290,175,0];
 const avHtml=a=>`<span class="av" style="--h:${AVHUES[Math.max(0,AVATARS.indexOf(a))]}" aria-hidden="true">${AVATARS.includes(a)?a:AVATARS[0]}</span>`;
+
+/* everything known about one profile, for the Users screen */
+const ACT={1.2:'Mostly sitting',1.375:'On feet part of the day',1.55:'On feet most of the day'};
+const PURP={lose:'Lose weight',keep:'Maintain weight',gain:'Gain weight',muscle:'Build muscle'};
+function profileInfo(u){
+  const p=prefix(u.id),st=u.id===MAIN?(raw.settings||{}):{...pick(raw.settings,false),...(raw[p+'me']||{})},plan=st.plan||{},today=iso(new Date());
+  const ws=Object.keys(raw).filter(k=>(u.id===MAIN?/^d-\d{4}-\d{2}-\d{2}$/.test(k):k.startsWith(p+'d-'))&&raw[k]?.weight&&k.slice(-10)<=today).sort(),lastW=ws.length?Number(raw[ws[ws.length-1]].weight):0;
+  const age=planAge(plan),cm=Number(st.heightCm)||0,g=st.goals||{};
+  const rows=[
+    ['Sex',plan.sex==='f'?'Female':plan.sex==='m'?'Male':''],
+    ['Date of birth',plan.dob?new Date(plan.dob+'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):''],
+    ['Age',age?age+' years':''],
+    ['Height',cm?r(cm)+' cm':''],
+    ['Weight',lastW?r(lastW)+' kg':''],
+    ['Goal weight',Number(st.weightGoal)?r(st.weightGoal)+' kg':''],
+    ['Purpose',PURP[plan.purpose]||''],
+    ['Activity',ACT[plan.activity]||''],
+    ['Daily goals',g.kcal?`${g.kcal} kcal · P ${g.p}g · C ${g.c}g · F ${g.f}g · Fiber ${g.fb}g`:'']
+  ];
+  const short=[plan.sex==='f'?'Female':plan.sex==='m'?'Male':'',age?age+' y':'',cm?r(cm)+' cm':'',lastW?r(lastW)+' kg':'',g.kcal?g.kcal+' kcal':''].filter(Boolean).join(' · ');
+  return{rows:rows.filter(x=>x[1]),short};
+}
 function drawUsers(){
   const id=activeId();
-  $('uList').innerHTML=users().map(u=>`<div class="urow"><button type="button" class="uswitch" data-use="${esc(u.id)}" aria-pressed="${u.id===id}">${avHtml(u.avatar)}<span>${esc(u.name)}<small>${u.id===id?'✓ Using now':'Tap to switch'}</small></span></button><button type="button" data-uedit="${esc(u.id)}" aria-label="Edit ${esc(u.name)}">Edit</button></div>`).join('');
+  $('uList').innerHTML=users().map(u=>`<div class="urow"><button type="button" class="uswitch" data-use="${esc(u.id)}" aria-pressed="${u.id===id}">${avHtml(u.avatar)}<span>${esc(u.name)}<small>${u.id===id?'✓ Using now':'Tap to switch'}</small>${(()=>{const s=profileInfo(u).short;return s?`<small class="uinfo">${esc(s)}</small>`:'<small class="uinfo">No details yet</small>'})()}</span></button><button type="button" data-uedit="${esc(u.id)}" aria-label="Edit ${esc(u.name)}">Edit</button></div>`).join('');
   $('uAdd').hidden=users().length>=MAXUSERS;
 }
 function drawAvatars(){$('uAvs').innerHTML=AVATARS.map(a=>`<button type="button" data-av="${a}" aria-pressed="${a===uAvatar}" aria-label="Avatar ${a}">${avHtml(a)}</button>`).join('')}
@@ -2379,6 +2415,7 @@ function userForm(u){
   $('uName').value=u?.name||'';$('uErr').textContent='';$('uSave').textContent=u?'Save':'Next';
   $('uTitle').textContent=u?'Edit user':'Register user';
   $('uDelBox').hidden=!u||u.id===MAIN;$('uDel').textContent='Delete user';
+  {const box=$('uInfo');if(u){const rows=profileInfo(u).rows;box.innerHTML=`<div class="mut" style="margin-bottom:6px">Profile details</div>`+(rows.length?`<dl class="udl">${rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:'<div class="mut">No details yet. They come from the plan questions on the Goals tab.</div>');box.hidden=false}else box.hidden=true}
   $('uPick').hidden=true;$('uForm').hidden=false;drawAvatars();$('userSheet').scrollTop=0;
 }
 function closeUsers(){$('userSheet').hidden=true;document.body.style.overflow=''}
@@ -2457,7 +2494,7 @@ function planStep(review){$('plForm').hidden=review;$('plReview').hidden=!review
 function openPlan(newUser){
   const old=newUser?{}:docs.settings?.plan||{},cm=newUser?0:Number(docs.settings?.heightCm)||0,w=newUser?null:weights().filter(x=>x.d<=iso(new Date())).pop();
   pl={newUser,purpose:old.purpose||'',pace:old.pace||'gentle',sex:old.sex||'',preg:'',activity:old.activity||'',unit:pref('hUnit')==='ft'?'ft':'cm',result:null};
-  $('plAge').value=old.age||'';$('plKg').value=w?.w||'';fillHeight(cm);$('plTarget').value=newUser?'':docs.settings?.weightGoal||'';
+  $('plDob').value=old.dob||'';$('plDob').max=iso(new Date());$('plDobHint').textContent=!old.dob&&old.age?`Saved age was ${old.age}. Add your date of birth so it stays up to date.`:'';$('plKg').value=w?.w||'';fillHeight(cm);$('plTarget').value=newUser?'':docs.settings?.weightGoal||'';
   $('plErr').textContent='';$('plSkip').hidden=!newUser;
   planStep(false);drawPlan();$('planSheet').hidden=false;document.body.style.overflow='hidden';$('planSheet').scrollTop=0;
 }
@@ -2472,11 +2509,11 @@ $('plForm').addEventListener('click',e=>{
 });
 $('plForm').onsubmit=e=>{
   e.preventDefault();const fail=t=>{$('plErr').textContent=t};
-  const age=num($('plAge').value),kg=num($('plKg').value),cm=typedHeight(),usesTarget=pl.purpose==='lose'||pl.purpose==='gain',target=usesTarget&&$('plTarget').value.trim()?num($('plTarget').value):0;
+  const dobV=$('plDob').value,age=ageFromDob(dobV),kg=num($('plKg').value),cm=typedHeight(),usesTarget=pl.purpose==='lose'||pl.purpose==='gain',target=usesTarget&&$('plTarget').value.trim()?num($('plTarget').value):0;
   if(!pl.purpose)return fail('Choose your purpose.');
   if(!pl.sex)return fail('Choose female or male for the formula.');
   if(pl.sex==='f'&&!pl.preg)return fail('Answer the pregnancy or breastfeeding question.');
-  if(!$('plAge').value.trim()||!(age>=1&&age<=100))return fail('Enter your age in years.');
+  if(!dobV||!(age>=1&&age<=100))return fail('Enter your date of birth. Age must come out between 1 and 100.');
   /* no automatic targets for children or during pregnancy or breastfeeding */
   const noAuto=age<18?'This calculator is only for adults. For anyone under 18, please ask a doctor or dietitian about food goals.':pl.preg==='yes'&&pl.sex==='f'?'Needs change during pregnancy and breastfeeding, so the app will not calculate goals. Please ask your doctor or a dietitian.':'';
   if(noAuto)return fail(noAuto+(pl.newUser?' You can tap Skip to finish registering.':''));
@@ -2492,7 +2529,7 @@ $('plForm').onsubmit=e=>{
     }
     if(pl.purpose==='gain'&&target<=kg)return fail('To gain weight, the target must be above your current weight.');
   }
-  const answers={purpose:pl.purpose,pace:pl.pace,sex:pl.sex,age:Math.floor(age),activity:pl.activity};
+  const answers={purpose:pl.purpose,pace:pl.pace,sex:pl.sex,age:Math.floor(age),dob:dobV,activity:pl.activity};
   const out=makeGoals({...answers,activity:Number(pl.activity),kg,cm});
   const keepTarget=out.purpose===pl.purpose?target:0;
   pl.result={...out,answers,kg:r(kg),cm:r(cm),target:keepTarget?r(keepTarget):0};
