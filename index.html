@@ -481,7 +481,7 @@ svg text{fill:var(--mut);font-size:11px}
 #microCard{display:flex;flex-direction:column;gap:10px}
 .mtoggle{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;border-radius:12px;padding:6px 2px;font-weight:600;min-height:40px}.mchev{font-size:20px;color:var(--acc);transition:transform .2s}.mtoggle[aria-expanded="true"] .mchev{transform:rotate(180deg)}
 #microCard2{gap:6px}.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;text-align:center;margin:8px 0}.mcell{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.mcell b{font-size:12px}.mcell small{font-size:10.5px;color:var(--mut);line-height:1.25}
-.mring{--c:#2a97a8;width:100%;max-width:68px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--c) calc(var(--pc)*1%),var(--line) 0);display:grid;place-items:center;position:relative}.mring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--card)}.mring span{position:relative;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}.mring.over{--c:#e5484d}
+.mring{--c:#2a97a8;width:100%;max-width:68px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--c) calc(var(--pc)*1%),var(--line) 0);display:grid;place-items:center;position:relative}.mring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--card)}.mring span{position:relative;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}.mring.ulx{--c:#e5484d}
 .item .hl{display:block;margin-top:3px;color:var(--acc);font-size:11.5px}
 .hlrow{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.hlchip{padding:4px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line));background:color-mix(in srgb,var(--acc) 12%,transparent);font-size:12.5px}.hlchip.warn{border-color:#e5484d;background:color-mix(in srgb,#e5484d 12%,transparent)}
 #meals .item.food{margin-left:6px;width:calc(100% - 6px);padding-left:14px;border-left:2px solid color-mix(in srgb,var(--acc) 28%,var(--line))}
@@ -492,6 +492,11 @@ svg text{fill:var(--mut);font-size:11px}
 .mgrow{display:grid;grid-template-columns:1fr 92px 34px;align-items:center;gap:8px;padding:5px 0}.mgrow input{padding:8px}.mgrow .hx{min-width:34px;min-height:34px}
 .msup{margin:10px 0;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}.msuprow{display:flex;flex-direction:column;gap:2px;font-size:13px}.msuprow small{text-transform:none;color:var(--mut);font-size:12px;line-height:1.35}
 .maiw{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:13px}.mgh{font-size:13px}.maiw .mfoods li{flex-direction:row;gap:6px;flex-wrap:wrap}.mgmore{margin-top:4px}.mgmore summary{cursor:pointer;min-height:36px;display:flex;align-items:center}.mgmore>*{margin-top:8px}
+.mbars{display:flex;flex-direction:column;gap:14px;margin:8px 0}.mbar2{display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:14px;border:1px solid transparent}.mtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.mtop b{font-size:15px}.mtop span{text-transform:none;font-variant-numeric:tabular-nums;font-size:14px}
+.mcap{position:relative;height:16px;border-radius:999px;background:var(--line);overflow:hidden}.mfill{position:absolute;inset:0 auto 0 0;border-radius:999px;background:#2a97a8;transition:width .5s var(--glide)}.mneed{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--card);box-shadow:0 0 0 1px color-mix(in srgb,var(--fg) 45%,transparent)}
+.mbar2 small{text-transform:none;font-size:12px;color:var(--mut)}.mbar2 .mwarn{color:#e5484d;font-weight:600}
+.mbar2.ulx{background:color-mix(in srgb,#e5484d 14%,transparent);border-color:#e5484d}.mbar2.ulx .mcap{background:color-mix(in srgb,#e5484d 30%,var(--line))}.mbar2.ulx .mfill{background:#e5484d}
+@media (prefers-reduced-motion:reduce){.mfill{transition:none}}
 </style>
 
 <div class="wrap">
@@ -625,9 +630,9 @@ svg text{fill:var(--mut);font-size:11px}
   </section>
   <section class="card" id="microCard"><h2>Micronutrients</h2>
    <div class="mut">Estimates iron, calcium, potassium, sodium, magnesium, zinc and vitamins A, C, D, B12 and folate for dishes in your meal history, using AI. They appear as highlights on dishes and meal ratings, and as circles under Dinner. Goals use US/Canada reference intakes for your sex and age. Height does not change them.</div>
-   <div class="sline"><span>Show as circles</span><div class="unit onoff" id="set-microCircles" role="group" aria-label="Show micronutrients as circles"><button type="button" data-v="on" aria-pressed="false">On</button><button type="button" data-v="off" aria-pressed="false">Off</button></div></div>
-   <div class="mut">Off shows a list with larger text and small circles.</div>
-   <div class="sline"><span>Red highlight when above the limit</span><div class="unit onoff" id="set-microWarn" role="group" aria-label="Red highlight above the limit"><button type="button" data-v="on" aria-pressed="false">On</button><button type="button" data-v="off" aria-pressed="false">Off</button></div></div>
+   <div><div class="mut" style="margin-bottom:6px">Shape</div><div class="row seg" id="set-microShape" role="group" aria-label="Micronutrient shape"><button type="button" data-v="bar" aria-pressed="false">Bars</button><button type="button" data-v="circle" aria-pressed="false">Circles</button><button type="button" data-v="list" aria-pressed="false">List</button></div></div>
+   <div class="mut">Bars show your daily need and the upper limit. Red and a caution appear only above the upper limit.</div>
+   <div class="sline"><span>Red warning above the upper limit</span><div class="unit onoff" id="set-microWarn" role="group" aria-label="Red warning above the upper limit"><button type="button" data-v="on" aria-pressed="false">On</button><button type="button" data-v="off" aria-pressed="false">Off</button></div></div>
    <button type="button" id="microCalc" class="pri">Calculate micronutrients for meal history</button>
    <div class="mut" id="microMsg" role="status"></div>
    <details class="mgmore"><summary>Use another AI app instead</summary>
@@ -1053,6 +1058,20 @@ function microGoals(){
 }
 const microWho=()=>{const pl=docs.settings?.plan||{};return`a ${pl.sex==='f'?'woman':'man'}${Number(pl.age)?' aged '+Math.floor(pl.age):''}`};
 const mfmt=v=>v>=100?String(Math.round(v)):String(Math.round(v*10)/10);
+
+/* Tolerable Upper Intake Levels for adults (National Academies DRI). They are the same for men and women.
+   Magnesium, niacin, folate and vitamin E count supplements only; vitamin A counts preformed A, so it is checked on supplements too.
+   Not set for potassium, vitamin K, B12, thiamin and riboflavin. Sodium uses the 2300 mg chronic-disease-risk limit. */
+const MICRO_UL={fe:45,ca:2500,zn:40,vc:2000,vd:100,va:3000,mg:350,fol:1000,ve:1000,b3:35,b6:100,p:4000,se:400,cu:10000,mn:11,io:1100,ch:3500,na:2300};
+const UL_SUP=new Set(['va','mg','fol','ve','b3']);
+const NEED_NA=1500;
+const microUL=()=>{const age=Number(docs.settings?.plan?.age)||30,u={...MICRO_UL};if(age>50)u.ca=2000;if(age>70)u.p=3000;return u};
+function ulOver(items){
+  const ul=microUL(),all=Object.fromEntries(MICRO_ALL.map(([k])=>[k,0])),sup={...all};
+  items.forEach(i=>{const m=itemMicro(i);if(!m)return;const isSup=!!microMap()[nameKey(i.name)]?.a;MICRO_ALL.forEach(([k])=>{all[k]+=m[k]||0;if(isSup)sup[k]+=m[k]||0})});
+  return MICRO_ALL.filter(([k])=>ul[k]&&(UL_SUP.has(k)?sup[k]:all[k])>ul[k]).map(([k,n,u])=>({k,n,u,v:UL_SUP.has(k)?sup[k]:all[k],ul:ul[k]}));
+}
+const ulText=x=>`${x.n} ${mfmt(x.v)} ${x.u} (limit ${mfmt(x.ul)})`;
 function itemMicro(i){
   const e=microMap()[nameKey(i.name)];
   if(e?.a){const q=portionOf(i);return Object.fromEntries(MICRO_ALL.map(([k])=>[k,(Number(e.a[k])||0)*q]))}
@@ -1086,16 +1105,26 @@ function microReviewHtml(list){
   return`<h3>Micronutrient highlights <span class="mut">(estimated)</span></h3>`+(h.length?`<div class="hlrow">${h.map(x=>`<span class="hlchip${x.lim?' warn':''}">${x.lim?'High sodium':esc(x.n)} ${Math.round(x.pct)}%</span>`).join('')}</div><div class="mut">Share of a day's goal for ${esc(microWho())}.</div>`:`<p class="mut">No micronutrient is above 20% of a day's goal in this meal.</p>`)+(per?`<ul>${per}</ul>`:'')+(t.miss?`<div class="mut">${t.miss} dish${t.miss>1?'es have':' has'} no micronutrient data.</div>`:'');
 }
 function microDayHtml(items){
-  const t=sumMicro(items),g=microGoals();
+  const t=sumMicro(items),g=microGoals(),ul=microUL();
   if(!items.length)return`<div class="mut">Nothing logged yet.</div>`;
   if(!t.have)return`<div class="mut">No micronutrient data for today's foods yet. Add foods with AI, or use Settings, then Calculate micronutrients.</div>`;
-  const circles=pref('microCircles'),over=warnOn()?activeMicro().filter(([k])=>g[k]&&t.sum[k]>g[k]):[];
-  const cell=([k,n,u])=>{const pc=g[k]?t.sum[k]/g[k]*100:0,lim=k==='na',cls=`mring${warnOn()&&lim&&pc>100?' over':''}${circles?'':' sm'}`,ring=`<div class="${cls}" style="--pc:${Math.min(100,pc).toFixed(1)}" role="img" aria-label="${esc(n)} ${Math.round(pc)}% of daily ${lim?'limit':'goal'}">${circles?`<span>${Math.round(pc)}%</span>`:''}</div>`,amt=`${mfmt(t.sum[k])} / ${lim?'max ':''}${mfmt(g[k])} ${u}`;
-    return circles?`<div class="mcell">${ring}<b>${esc(n)}</b><small>${amt}</small></div>`:`<div class="mrow">${ring}<div><b>${esc(n)}</b><small>${amt}</small></div><strong class="${warnOn()&&pc>100?'hot':''}">${Math.round(pc)}%</strong></div>`};
-  return(circles?`<div class="mgrid">${activeMicro().map(cell).join('')}</div>`:`<div class="mlist">${activeMicro().map(cell).join('')}</div>`)+
-    (over.length?`<div class="mcaution" role="status">⚠ Above the daily ${over.some(x=>x[0]!=='na')?'goal':'limit'}: ${over.map(([k,n])=>esc(n)+' '+Math.round(t.sum[k]/g[k]*100)+'%').join(', ')}.${over.some(x=>x[0]==='na')?' Sodium is over its daily limit.':''}</div>`:'')+
+  const shape=pref('microShape'),over=warnOn()?ulOver(items):[],bad=new Set(over.map(x=>x.k));
+  const bar=([k,n,u])=>{
+    const need=k==='na'?NEED_NA:g[k],max=ul[k]||need*2,val=t.sum[k],f=Math.min(100,val/max*100),nm=Math.min(100,need/max*100),isBad=bad.has(k);
+    return`<div class="mbar2${isBad?' ulx':''}"><div class="mtop"><b>${esc(n)}</b><span>${mfmt(val)} ${u}</span></div>`+
+      `<div class="mcap" role="img" aria-label="${esc(n)} ${mfmt(val)} ${u}. Daily need ${mfmt(need)}. ${ul[k]?'Upper limit '+mfmt(ul[k]):'No upper limit set'}"><i class="mfill" style="width:${f.toFixed(1)}%"></i><i class="mneed" style="left:${nm.toFixed(1)}%"></i></div>`+
+      `<small>Need ${mfmt(need)}${ul[k]?` · Limit ${mfmt(ul[k])}${UL_SUP.has(k)?' (supplements)':''}`:' · No upper limit'} ${u}</small>${isBad?`<small class="mwarn">⚠ Above the upper limit</small>`:''}</div>`;
+  };
+  const cell=([k,n,u])=>{
+    const pc=g[k]?t.sum[k]/g[k]*100:0,circles=shape==='circle',cls=`mring${bad.has(k)?' ulx':''}${circles?'':' sm'}`,
+      ring=`<div class="${cls}" style="--pc:${Math.min(100,pc).toFixed(1)}" role="img" aria-label="${esc(n)} ${Math.round(pc)}% of daily need">${circles?`<span>${Math.round(pc)}%</span>`:''}</div>`,amt=`${mfmt(t.sum[k])} / ${mfmt(g[k])} ${u}`;
+    return circles?`<div class="mcell">${ring}<b>${esc(n)}</b><small>${amt}</small></div>`:`<div class="mrow">${ring}<div><b>${esc(n)}</b><small>${amt}</small></div><strong class="${bad.has(k)?'hot':''}">${Math.round(pc)}%</strong></div>`;
+  };
+  const body=shape==='bar'?`<div class="mbars">${activeMicro().map(bar).join('')}</div>`:shape==='circle'?`<div class="mgrid">${activeMicro().map(cell).join('')}</div>`:`<div class="mlist">${activeMicro().map(cell).join('')}</div>`;
+  return body+
+    (over.length?`<div class="mcaution" role="status">⚠ Caution, above the upper limit: ${over.map(x=>esc(ulText(x))).join(', ')}.</div>`:'')+
     supHtml(items)+
-    `<div class="mut">Daily goals for ${esc(microWho())} (US/Canada reference intakes unless you changed them; sodium is a limit).${(()=>{const n=items.filter(i=>{const e=microMap()[nameKey(i.name)];return e&&e.d&&activeMicro().some(([x])=>e.d[x]==null)}).length;return n?` ${n} food${n>1?'s lack':' lacks'} newly added nutrients: tap Calculate micronutrients in Settings.`:''})()}${t.miss?` ${t.miss} food${t.miss>1?'s have':' has'} no data yet.`:''}</div>`;
+    `<div class="mut">Daily needs for ${esc(microWho())} (US/Canada reference intakes unless you changed them). Upper limits are the same for men and women.${(()=>{const n=items.filter(i=>{const e=microMap()[nameKey(i.name)];return e&&e.d&&activeMicro().some(([x])=>e.d[x]==null)}).length;return n?` ${n} food${n>1?'s lack':' lacks'} newly added nutrients: tap Calculate micronutrients in Settings.`:''})()}${t.miss?` ${t.miss} food${t.miss>1?'s have':' has'} no data yet.`:''}</div>`;
 }
 let microOpen=false;
 function microBlock(items){
@@ -1192,7 +1221,7 @@ function microRate(d){
   const g=microGoals(),kcal=total(items).kcal,target=targetFor(d)||Number(docs.settings?.goals?.kcal)||2000,frac=Math.max(.4,kcal/target);
   const per=activeMicro().map(([k,n])=>{const pc=t.sum[k]/g[k]*100,q=pc/100/frac,lim=k==='na';return{k,n,pc,q,lim,s:lim?clamp01((1.5-q)/.5):clamp01(q/.8)}});
   const stars=half(per.reduce((a,x)=>a+x.s,0)/per.length*5);
-  return{stars,low:per.filter(x=>!x.lim&&x.s<.5).sort((a,b)=>a.q-b.q).slice(0,4),over:per.filter(x=>x.pc>100),per,miss:t.miss};
+  return{stars,low:per.filter(x=>!x.lim&&x.s<.5).sort((a,b)=>a.q-b.q).slice(0,4),over:ulOver(items),per,miss:t.miss};
 }
 function microFoods(d,k){
   const list=day(d).items.map(i=>({name:i.name,v:itemMicro(i)?.[k]||0})).filter(x=>x.v>0),tot=list.reduce((a,x)=>a+x.v,0);
@@ -1206,7 +1235,7 @@ function microRatingHtml(d){
   return`<div class="rmeal"><div class="row between"><b class="rname">Micronutrients</b><span class="rscore">${starsHtml(m.stars)}<b>${m.stars}</b></span></div>`+
     supHtml(day(d).items,5)+
     `<small>${esc(m.low.length?'Improve: low in '+m.low.map(x=>x.n).join(', '):'Well covered')}</small>`+
-    (warnOn()&&m.over.length?`<small class="mcaution">⚠ Above the daily ${m.over.some(x=>!x.lim)?'goal':'limit'}: ${m.over.map(x=>esc(x.n)+' '+Math.round(x.pc)+'%').join(', ')}</small>`:'')+
+    (warnOn()&&m.over.length?`<small class="mcaution">⚠ Caution, above the upper limit: ${m.over.map(x=>esc(ulText(x))).join(', ')}</small>`:'')+
     `<button type="button" class="rtoggle" data-mr="1" aria-expanded="${mrOpen}">${mrOpen?'Hide details':'Which foods have each nutrient'}</button>`+
     (mrOpen?`<ul class="mfoods">${m.per.map(x=>{const f=microFoods(d,x.k);return`<li><b>${esc(x.n)} <span class="mut">${Math.round(x.pc)}% of ${x.lim?'limit':'goal'}</span></b><span>${f.length?esc(f.join(', ')):'No logged food has it'}</span></li>`}).join('')}</ul><div class="mut">Goals for ${esc(microWho())}.${m.miss?` ${m.miss} food${m.miss>1?'s have':' has'} no data.`:''}</div>`:'')+`</div>`;
 }
@@ -1260,7 +1289,7 @@ function microWeekHtml(days){
   const low=cnt(r=>r.low.map(x=>x.n)),over=cnt(r=>r.over.map(x=>x.n));
   return`<div class="rep"><div class="row between"><span class="rname">Micronutrients</span><span><span class="stars">★</span> ${mean(rs.map(r=>r.stars))} · ${rs.length} ${rs.length===1?'day':'days'}</span></div>`+
     (low.length?`<small class="rfix">Improve: often low in ${low.map(([n,c])=>esc(n)+' ('+c+' of '+rs.length+')').join(', ')}</small>`:'<small>Nutrients were well covered.</small>')+
-    (warnOn()&&over.length?`<small class="mcaution">⚠ Often above the daily goal: ${over.map(([n,c])=>esc(n)+' ('+c+' of '+rs.length+')').join(', ')}</small>`:'')+weekAiHtml(days)+`</div>`;
+    (warnOn()&&over.length?`<small class="mcaution">⚠ Often above the upper limit: ${over.map(([n,c])=>esc(n)+' ('+c+' of '+rs.length+')').join(', ')}</small>`:'')+weekAiHtml(days)+`</div>`;
 }
 const portionOf=i=>(i.w?(i.g||i.w)/i.w:(i.share||1))*(i.n||1);
 function reviewRows(list){
@@ -1676,7 +1705,7 @@ function overList(d,t){
   MAC.forEach(([k,n])=>{if(LIMITS.includes(k)&&Number(g[k])&&t[k]>Number(g[k]))list.push({k,text:`${n} over by ${r(t[k]-g[k])}g`})});
   return list;
 }
-const DEFAULTS={overRing:false,dayMark:'tint',notice:true,macroMark:true,savePrev:true,mono:false,amoled:false,weekDot:true,anim:'oxygen',islands:true,ticks:false,microCircles:true,microWarn:true};
+const DEFAULTS={overRing:false,dayMark:'tint',notice:true,macroMark:true,savePrev:true,mono:false,amoled:false,weekDot:true,anim:'oxygen',islands:true,ticks:false,microShape:'bar',microWarn:true};
 const pref=k=>docs.settings?.[k]??store.get(LS+'-'+k)??DEFAULTS[k];
 const monoOn=()=>isDark()&&pref('mono')===true, amoledOn=()=>isDark()&&pref('amoled')===true;
 $('darkCard').onclick=e=>{
@@ -1739,7 +1768,7 @@ $('glassCard').onclick=e=>{
 function syncLimitPrefs(){Object.keys(DEFAULTS).forEach(k=>{const v=pref(k),cur=typeof v==='boolean'?(v?'on':'off'):v;$('set-'+k).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cur))})}
 $('animCard').onclick=e=>{const b=e.target.closest('[data-v]');if(b){document.documentElement.classList.toggle('plain',b.dataset.v==='default');setPref('anim',b.dataset.v)}};
 $('noteCard').onclick=e=>{const b=e.target.closest('[data-v]');if(b)setPref('weekDot',b.dataset.v==='on')};
-$('microCard').addEventListener('click',e=>{const b=e.target.closest('[role=group] [data-v]');if(!b)return;setPref(b.closest('[role=group]').id.slice(4),b.dataset.v==='on')});
+$('microCard').addEventListener('click',e=>{const b=e.target.closest('[role=group] [data-v]');if(!b)return;{const k=b.closest('[role=group]').id.slice(4);setPref(k,k==='microShape'?b.dataset.v:b.dataset.v==='on')}});
 $('limitCard').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const k=b.closest('[role=group]').id.slice(4),v=b.dataset.v;setPref(k,k==='dayMark'?v:v==='on')};
 /* a day is judged on calories only: 'ok' within target, 'high' above it, '' when there is nothing to judge */
 function dayState(d){const target=targetFor(d),items=day(d).items;return target&&items.length?(total(items).kcal>target?'high':'ok'):''}
