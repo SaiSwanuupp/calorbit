@@ -573,6 +573,7 @@ svg text{fill:var(--mut);font-size:11px}
   </form>
   <section class="card" id="mgCard" style="margin-top:12px"><details><summary><b>Micronutrient goals</b></summary>
    <div class="mut" style="margin:8px 0">Starts from US/Canada reference intakes for your sex and age. Change a number to set your own; clear it to go back. Add more nutrients below.</div>
+   <div class="mut" id="mgWho" style="margin-bottom:8px"></div>
    <div id="mgList"></div></details></section>
   <section class="card" style="margin-top:12px"><h2>Weight goal</h2>
    <form id="wgForm" novalidate style="display:flex;flex-direction:column;gap:10px"><div class="two"><label>Goal (kg)<input id="wgIn" inputmode="decimal" placeholder="kg"></label><label>Target date (optional)<input type="date" id="wgDate"></label></div><button class="pri">Save goal</button></form>
@@ -1081,6 +1082,9 @@ function microGoals(){
   return Object.fromEntries(Object.entries(d).map(([k,v])=>[k,Number(o[k])>0?Number(o[k]):v]));
 }
 const microWho=()=>{const pl=docs.settings?.plan||{};return`a ${pl.sex==='f'?'woman':'man'}${planAge(pl)?' aged '+planAge(pl):''}`};
+/* the age group the reference tables use for adults; under 19 the adult 19-30 values are used, which is not right for children and teens */
+const microBand=()=>{const a=planAge(docs.settings?.plan)||30;return a<19?'under 19':a>70?'71 and over':a>50?'51-70':a>30?'31-50':'19-30'};
+const microYoung=()=>{const a=planAge(docs.settings?.plan);return a>0&&a<19};
 const mfmt=v=>v>=100?String(Math.round(v)):String(Math.round(v*10)/10);
 
 /* Tolerable Upper Intake Levels for adults (National Academies DRI). They are the same for men and women.
@@ -1151,7 +1155,7 @@ function microDayHtml(items){
   return body+
     (over.length?`<div class="mcaution" role="status">⚠ Caution, above the upper limit: ${over.map(x=>esc(ulText(x))).join(', ')}.</div>`:'')+
     supHtml(items)+
-    `<div class="mut">Daily needs for ${esc(microWho())} (US/Canada reference intakes unless you changed them). Upper limits are the same for men and women.${(()=>{const n=items.filter(i=>{const e=microMap()[nameKey(i.name)];return e&&e.d&&activeMicro().some(([x])=>e.d[x]==null)}).length;return n?` ${n} food${n>1?'s lack':' lacks'} newly added nutrients: tap Calculate micronutrients in Settings.`:''})()}${t.miss?` ${t.miss} food${t.miss>1?'s have':' has'} no data yet.`:''}</div>`;
+    `<div class="mut">Daily needs and upper limits for ${esc(microWho())}, age group ${microBand()} (US/Canada reference intakes; needs change with sex and age, upper limits with age only; you can change needs in Goals).${microYoung()?' These are adult values. For anyone under 19, ask a doctor or dietitian.':''}${(()=>{const n=items.filter(i=>{const e=microMap()[nameKey(i.name)];return e&&e.d&&activeMicro().some(([x])=>e.d[x]==null)}).length;return n?` ${n} food${n>1?'s lack':' lacks'} newly added nutrients: tap Calculate micronutrients in Settings.`:''})()}${t.miss?` ${t.miss} food${t.miss>1?'s have':' has'} no data yet.`:''}</div>`;
 }
 let microOpen=false;
 function microBlock(items){
@@ -1171,8 +1175,9 @@ function dishesForMicro(){
 /* goals tab: edit micronutrient goals and choose extra nutrients */
 function paintMg(){
   const box=$('mgList');if(!box||box.contains(document.activeElement))return;
-  const def=microDefaults(),own=docs.settings?.mgoals||{},act=activeMicro(),on=act.map(x=>x[0]),extra=MICRO_EXTRA.filter(x=>!on.includes(x[0]));
-  box.innerHTML=act.map(([k,n,u])=>`<label class="mgrow"><span>${esc(n)} <span class="lc mut">(${u}${k==='na'?', limit':''})</span></span><input inputmode="decimal" data-mg="${k}" placeholder="${mfmt(def[k])}" value="${Number(own[k])>0?esc(String(own[k])):''}">${MICRO_EXTRA.some(x=>x[0]===k)?`<button type="button" class="hx" data-mgdel="${k}" aria-label="Remove ${esc(n)}">✕</button>`:'<span></span>'}</label>`).join('')+
+  const def=microDefaults(),ul0=microUL(),own=docs.settings?.mgoals||{},act=activeMicro(),on=act.map(x=>x[0]),extra=MICRO_EXTRA.filter(x=>!on.includes(x[0]));
+  $('mgWho').textContent=`Showing needs and upper limits for ${microWho()}, age group ${microBand()}.${microYoung()?' These are adult values.':''}`;
+  box.innerHTML=act.map(([k,n,u])=>`<label class="mgrow"><span>${esc(n)} <span class="lc mut">(${u}${ul0[k]?', limit '+mfmt(ul0[k]):', no upper limit'})</span></span><input inputmode="decimal" data-mg="${k}" placeholder="${mfmt(def[k])}" value="${Number(own[k])>0?esc(String(own[k])):''}">${MICRO_EXTRA.some(x=>x[0]===k)?`<button type="button" class="hx" data-mgdel="${k}" aria-label="Remove ${esc(n)}">✕</button>`:'<span></span>'}</label>`).join('')+
     (extra.length?`<div class="mut" style="margin:10px 0 6px">Add a nutrient</div><div class="hlrow">${extra.map(([k,n])=>`<button type="button" class="hlchip" data-mgadd="${k}">+ ${esc(n)}</button>`).join('')}</div>`:'');
 }
 const mgSave=(o,x)=>{if(ready)save('settings',{...docs.settings,mgoals:o,mextra:x})};
