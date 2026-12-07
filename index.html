@@ -498,7 +498,7 @@ svg text{fill:var(--mut);font-size:11px}
 .mbar2.ulx{background:color-mix(in srgb,#e5484d 14%,transparent);border-color:#e5484d}.mbar2.ulx .mcap{background:color-mix(in srgb,#e5484d 30%,var(--line))}.mbar2.ulx .mfill{background:#e5484d}
 @media (prefers-reduced-motion:reduce){.mfill{transition:none}}
 .urow .uinfo{display:block;text-transform:none;white-space:normal;font-size:11.5px;color:var(--mut);margin-top:1px}.udl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:13px}.udl dt{color:var(--mut)}.udl dd{margin:0;text-transform:none;min-width:0}#uInfo{padding:10px 12px;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;gap:10px}#uInfo[hidden]{display:none}#uInfo select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;padding:8px;text-transform:none;width:100%}
-.mgbtn{display:flex;gap:4px;justify-content:flex-end}.mgbtn button{min-width:32px;min-height:34px;padding:0;font-size:12px}.mnote{display:block;margin-top:6px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);font-size:12.5px}#fatNote{display:flex;flex-direction:column;gap:8px;margin-top:12px;text-transform:none}
+.mgbtn{display:flex;gap:4px;justify-content:flex-end}.mgbtn button{min-width:32px;min-height:34px;padding:0;font-size:12px}#fatCard,#fatCard *{text-transform:none}.rmeal .fl,.rep .fl,.rmeal .fl *,.rep .fl *{text-transform:none}.fbar{display:flex;gap:2px;height:10px;border-radius:6px;overflow:hidden;margin:8px 0}.fbar i{display:block;min-width:3px}.fh{--fh:#2f9e83}.fs{--fs:#d98a2b}.ft{--ft:#8a5cc2}.fo{--fo:#8f9aa3}.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;text-transform:none}.fl>div{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.fl .fd{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;align-self:center}.fl .mut{flex-basis:100%;padding-left:17px}.mnote{display:block;margin-top:6px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);font-size:12.5px}#fatNote{display:flex;flex-direction:column;gap:8px;margin-top:12px;text-transform:none}
 </style>
 
 <div class="wrap">
@@ -577,8 +577,8 @@ svg text{fill:var(--mut);font-size:11px}
    <div class="mut" style="margin:8px 0">Starts from US/Canada reference intakes for your sex and age. Change a number to set your own; clear it to go back. Add more nutrients below.</div>
    <div class="mut" id="mgWho" style="margin-bottom:8px"></div>
    <div id="mgList"></div>
-   <div class="mgrow" style="margin-top:8px"><span>Saturated fat limit <span class="lc mut">(% of calories)</span></span><input id="satPct" inputmode="decimal" placeholder="6" aria-label="Saturated fat limit, percent of calories"><span></span></div>
-   <div class="mut">You are warned above this share of your calorie goal, and for trans fat above about 0.1 g.</div></details></section>
+   <div class="mgrow" style="margin-top:8px"><span>Saturated fat limit <span class="lc mut">(% of calories)</span></span><input id="satPct" inputmode="decimal" placeholder="7" aria-label="Saturated fat limit, percent of calories"><span></span></div>
+   <div class="mut">You get a heads-up from 1 point below this share of your daily calories (6% when the limit is 7%) and a warning above it. For trans fat the warning starts above about 0.1 g.</div></details></section>
   <section class="card" style="margin-top:12px"><h2>Weight goal</h2>
    <form id="wgForm" novalidate style="display:flex;flex-direction:column;gap:10px"><div class="two"><label>Goal (kg)<input id="wgIn" inputmode="decimal" placeholder="kg"></label><label>Target date (optional)<input type="date" id="wgDate"></label></div><button class="pri">Save goal</button></form>
    <div class="mut" id="wgMsg" role="status"></div>
@@ -958,7 +958,7 @@ function render(){
    macroHtml(t,g,k=>{const hot=isOver(k)&&pref('macroMark');return{hot,tag:hot?'<span class="tag">↑ Over</span>':!LIMITS.includes(k)&&Number(g[k])&&t[k]>=Number(g[k])?'<span>✅ Reached</span>':''}});
   const line=x=>`<span class="dots${dots?'':' plain'}">${MAC.map(([k,n,c])=>`<span class="mc"><i class="dot">${r(x[k])}</i><span>${n}</span></span>`).join('')}</span>`;
   $('meals').innerHTML=MEALS.map(m=>{const l=items.filter(i=>i.meal===m),mt=total(l);
-    return `<section class="card"><div class="mhead" role="button" tabindex="0" data-add="${m}" aria-label="Add food to ${m}, ${mt.kcal} kcal logged"><div class="row between"><h2 class="mh">${MEAL_ICON[m]}${m}<span class="mplus" aria-hidden="true">+</span></h2><b>${mt.kcal} kcal</b></div><div class="mut">${l.length?line(mt):'Nothing logged yet'}</div></div><div>${l.map(i=>`<button class="item food" data-id="${esc(i.id)}"><span class="top"><span>${esc(i.name)}</span><b>${r(i.kcal)} kcal</b></span>${itemMac?`<small>${line(i)}</small>`:''}${(()=>{const m=itemMicro(i),h=m?microHigh(m):[];return h.length?`<small class="hl">★ ${esc(hlText(h))}</small>`:''})()}</button>`).join('')}</div></section>`}).join('')+microBlock(items);
+    return `<section class="card"><div class="mhead" role="button" tabindex="0" data-add="${m}" aria-label="Add food to ${m}, ${mt.kcal} kcal logged"><div class="row between"><h2 class="mh">${MEAL_ICON[m]}${m}<span class="mplus" aria-hidden="true">+</span></h2><b>${mt.kcal} kcal</b></div><div class="mut">${l.length?line(mt):'Nothing logged yet'}</div></div><div>${l.map(i=>`<button class="item food" data-id="${esc(i.id)}"><span class="top"><span>${esc(i.name)}</span><b>${r(i.kcal)} kcal</b></span>${itemMac?`<small>${line(i)}</small>`:''}${(()=>{const m=itemMicro(i),h=m?microHigh(m):[];return h.length?`<small class="hl">★ ${esc(hlText(h))}</small>`:''})()}</button>`).join('')}</div></section>`}).join('')+fatBlock(items)+microBlock(items);
   {const h=fatNoteHtml(items);$('fatNote').innerHTML=h;$('fatNote').hidden=!h}
   $('addMeal').disabled=!ready;$('addLbl').textContent=sel===today?'Add a meal':'Add a meal · '+short(sel);
   renderBurn();renderWeight();renderReports();summaryMotion();paintMicro();paintMg();
@@ -1212,7 +1212,7 @@ $('mgList').onclick=e=>{
   else if(b.dataset.mgmv){const i=ord.indexOf(b.dataset.mgmv),j=i+Number(b.dataset.d);if(j>=0&&j<ord.length){[ord[i],ord[j]]=[ord[j],ord[i]];mgSave(o,x,ord)}}
 };
 /* saturated and trans fat, and an omega-3 suggestion, for one day's foods */
-const satPct=()=>{const v=Number(docs.settings?.satPct);return v>0&&v<=30?v:6};
+const satPct=()=>{const v=Number(docs.settings?.satPct);return v>0&&v<=30?v:7};
 function itemFat(i){
   const e=microMap()[nameKey(i.name)];if(!e?.d||e.d.sf==null)return null;
   const k=Number(i.kcal)||0;return{sf:e.d.sf*k,tf:(Number(e.d.tf)||0)*k};
@@ -1221,18 +1221,47 @@ function fatInfo(items){
   const kc=Number(docs.settings?.goals?.kcal)||0,limit=kc?satPct()/100*kc/9:0,src=[];let sf=0,tf=0,miss=0;
   items.forEach(i=>{const f=itemFat(i);if(!f){if((Number(i.kcal)||0)>0&&!microMap()[nameKey(i.name)]?.a)miss++;return}sf+=f.sf;tf+=f.tf;src.push({name:i.name,sf:f.sf,tf:f.tf})});
   const top=k=>[...src].filter(x=>x[k]>0.05).sort((a,b)=>b[k]-a[k]).slice(0,3).map(x=>`${x.name} ${mfmt(x[k])} g`).join(', ');
-  return{sf,tf,limit,have:src.length,miss,satHigh:limit>0&&sf>limit,transHigh:tf>0.1,satSrc:top('sf'),transSrc:top('tf')};
+  const soft=kc?(satPct()-1)/100*kc/9:0;
+  return{sf,tf,limit,soft,have:src.length,miss,satHigh:limit>0&&sf>limit,satNear:limit>0&&sf>soft&&sf<=limit,transHigh:tf>0.1,satSrc:top('sf'),transSrc:top('tf')};
 }
 function o3Low(items){
   const t=sumMicro(items);if(!t.have)return null;
   const need=microGoals().o3,took=supRows(items).some(r=>r.parts.some(p=>p.n==='Omega-3'));
   return!took&&t.sum.o3<need*0.5?{v:t.sum.o3,need}:null;
 }
+/* split of total fat: healthy (unsaturated), saturated, trans, and other (foods with no fat details yet) */
+const FATK=[['h','Healthy fat','#2f9e83','unsaturated, incl. omega-3'],['s','Saturated fat','#d98a2b','limit it'],['t','Trans fat','#8a5cc2','aim for none'],['o','Other fat','#8f9aa3','foods with no fat details yet']];
+function fatSplit(itemsList){
+  const z={h:0,s:0,t:0,o:0},by={h:{},s:{},t:{},o:{}},add=(k,n,v)=>{if(v>0){z[k]+=v;by[k][n]=(by[k][n]||0)+v}};
+  itemsList.forEach(i=>{const f=Number(i.f)||0;if(f<=0)return;const x=itemFat(i);
+    if(x){const sf=Math.min(x.sf,f),tf=Math.min(x.tf,f-sf);add('s',i.name,sf);add('t',i.name,tf);add('h',i.name,f-sf-tf)}else add('o',i.name,f)});
+  const tot=z.h+z.s+z.t+z.o;
+  return{z,tot,top:k=>Object.entries(by[k]).filter(e=>e[1]>=0.1).sort((a,b)=>b[1]-a[1]).slice(0,4).map(e=>`${e[0]} ${mfmt(e[1])} g`)};
+}
+function fatRowsHtml(sp,days){
+  const dv=days||1;
+  return`<div class="fl">`+FATK.filter(([k])=>sp.z[k]>0||k==='s'||k==='t'||k==='h').map(([k,n,c,h])=>{const v=sp.z[k]/dv,pc=sp.tot?Math.round(sp.z[k]/sp.tot*100):0,t=sp.top(k);
+    return`<div><i class="fd" style="background:${c}"></i><b>${n}</b><span>${mfmt(v)} g${days?' a day':''} · ${pc}%</span>${t.length?`<span class="mut">${days?'Mostly from':'From'}: ${esc(t.join(', '))}</span>`:`<span class="mut">${k==='t'||k==='s'?'None found':''}</span>`}</div>`}).join('')+`</div>`;
+}
+function fatBarHtml(sp){return sp.tot?`<div class="fbar" role="img" aria-label="Fat split">${FATK.map(([k,n,c])=>sp.z[k]>0?`<i style="width:${sp.z[k]/sp.tot*100}%;background:${c}" title="${n}"></i>`:'').join('')}</div>`:''}
+function fatBlock(items){
+  const sp=fatSplit(items);if(!sp.tot)return'';
+  return`<section class="card" id="fatCard"><div class="row between"><b>Fats today</b><span class="mut">${mfmt(sp.tot)} g total</span></div>${fatBarHtml(sp)}${fatRowsHtml(sp)}<div class="mut">AI estimates. Healthy fat is total fat minus saturated and trans.</div></section>`;
+}
+function fatRateHtml(items){
+  const sp=fatSplit(items);if(!sp.tot)return'';
+  return`<div class="rmeal"><div class="row between"><b class="rname">Fats</b><span class="mut">${mfmt(sp.tot)} g total</span></div>${fatBarHtml(sp)}${fatRowsHtml(sp)}</div>`;
+}
+function fatWeekHtml(days){
+  const used=days.filter(d=>day(d).items.some(i=>Number(i.f)>0));if(!used.length)return'';
+  const sp=fatSplit(used.flatMap(d=>day(d).items));
+  return`<div class="rep"><div class="row between"><span class="rname">Fats</span><span class="mut">${mfmt(sp.tot/used.length)} g a day · ${used.length} ${used.length===1?'day':'days'}</span></div>${fatBarHtml(sp)}${fatRowsHtml(sp,used.length)}</div>`;
+}
 function fatNoteHtml(items){
   if(!items.length)return'';
   const f=fatInfo(items),lo=o3Low(items),cls=warnOn()?'mcaution':'mnote';
-  if(!f.satHigh&&!f.transHigh&&!lo)return'';
-  const warn=(f.satHigh?`<div class="${cls}">⚠ Saturated fat ${mfmt(f.sf)} g is above ${satPct()}% of your calorie goal (${mfmt(f.limit)} g).${f.satSrc?` Biggest sources: ${esc(f.satSrc)}.`:''}</div>`:'')+
+  if(!f.satHigh&&!f.satNear&&!f.transHigh&&!lo)return'';
+  const warn=(f.satNear?`<div class="mnote">Saturated fat ${mfmt(f.sf)} g is close to your limit of ${satPct()}% of calories (${mfmt(f.limit)} g).${f.satSrc?` Biggest sources: ${esc(f.satSrc)}.`:''}</div>`:'')+(f.satHigh?`<div class="${cls}">⚠ Saturated fat ${mfmt(f.sf)} g is above ${satPct()}% of your calorie goal (${mfmt(f.limit)} g).${f.satSrc?` Biggest sources: ${esc(f.satSrc)}.`:''}</div>`:'')+
     (f.transHigh?`<div class="${cls}">⚠ Trans fat ${mfmt(f.tf)} g. Aim for none.${f.transSrc?` From: ${esc(f.transSrc)}.`:''}</div>`:'');
   const tip=(lo||f.satHigh)?`<div class="mut">${lo?`Omega-3 is low today (${mfmt(lo.v)} of ${mfmt(lo.need)} g). Fish, flaxseed, chia and walnuts help, and an omega-3 capsule (fish or algae oil) is another option.`:''}${f.satHigh?` A capsule does not cancel saturated fat, so cut the sources above first.`:''} Ask your doctor before starting one, especially if you take blood thinners.</div>`:'';
   return warn+tip+(f.miss?`<div class="mut">${f.miss} food${f.miss>1?'s have':' has'} no fat details yet: Settings, then Calculate micronutrients.</div>`:'')+`<div class="mut">AI estimates. Not medical advice.</div>`;
@@ -1305,7 +1334,7 @@ function microFoods(d,k){
 let mrOpen=false;
 function microRatingHtml(d){
   const m=microRate(d);
-  if(!m)return`<div class="rmeal"><div class="row between"><b class="rname">Micronutrients</b><span class="mut">No data</span></div><small>Use Settings, then Calculate micronutrients, or log foods with AI.</small></div>`;
+  if(!m)return fatRateHtml(day(d).items)+`<div class="rmeal"><div class="row between"><b class="rname">Micronutrients</b><span class="mut">No data</span></div><small>Use Settings, then Calculate micronutrients, or log foods with AI.</small></div>`;
   const g=microGoals();
   return`<div class="rmeal"><div class="row between"><b class="rname">Micronutrients</b><span class="rscore">${starsHtml(m.stars)}<b>${m.stars}</b></span></div>`+
     supHtml(day(d).items,5)+
@@ -1313,7 +1342,7 @@ function microRatingHtml(d){
     (warnOn()&&m.over.length?`<small class="mcaution">⚠ Caution, above the upper limit: ${m.over.map(x=>esc(ulText(x))).join(', ')}</small>`:'')+
     (()=>{const f=fatInfo(day(d).items);return(f.satHigh?`<small class="${warnOn()?'mcaution':'mnote'}">⚠ Saturated fat ${mfmt(f.sf)} g, above ${satPct()}% of calories (${mfmt(f.limit)} g)${f.satSrc?'. From: '+esc(f.satSrc):''}</small>`:'')+(f.transHigh?`<small class="${warnOn()?'mcaution':'mnote'}">⚠ Trans fat ${mfmt(f.tf)} g. Aim for none${f.transSrc?'. From: '+esc(f.transSrc):''}</small>`:'')})()+
     `<button type="button" class="rtoggle" data-mr="1" aria-expanded="${mrOpen}">${mrOpen?'Hide details':'Which foods have each nutrient'}</button>`+
-    (mrOpen?`<ul class="mfoods">${m.per.map(x=>{const f=microFoods(d,x.k);return`<li><b>${esc(x.n)} <span class="mut">${Math.round(x.pc)}% of ${x.lim?'limit':'goal'}</span></b><span>${f.length?esc(f.join(', ')):'No logged food has it'}</span></li>`}).join('')}</ul><div class="mut">Goals for ${esc(microWho())}.${m.miss?` ${m.miss} food${m.miss>1?'s have':' has'} no data.`:''}</div>`:'')+`</div>`;
+    (mrOpen?`<ul class="mfoods">${m.per.map(x=>{const f=microFoods(d,x.k);return`<li><b>${esc(x.n)} <span class="mut">${Math.round(x.pc)}% of ${x.lim?'limit':'goal'}</span></b><span>${f.length?esc(f.join(', ')):'No logged food has it'}</span></li>`}).join('')}</ul><div class="mut">Goals for ${esc(microWho())}.${m.miss?` ${m.miss} food${m.miss>1?'s have':' has'} no data.`:''}</div>`:'')+`</div>`+fatRateHtml(day(d).items);
 }
 
 /* weekly micronutrient check by AI: low nutrients to improve, and ones that are harmful in overdose */
@@ -1527,7 +1556,7 @@ function renderReport(){
     }
     return `<div class="rep"><div class="row between"><b>${n}</b><span>${a}${u}${goal?' / '+r(goal):''}</span></div><small>${verdict}</small></div>`}).join('');
   h+=on+off?`<div class="mut">${on} on target, ${off} to work on. On target means within 10% of your goal. For protein and fiber, going above also counts. Results depend on complete logging.</div>`:'<div class="mut">Set your daily goals on the Goals tab to see where you can improve.</div>';
-  h+=weekRatings(days)+microWeekHtml(days);
+  h+=weekRatings(days)+microWeekHtml(days)+fatWeekHtml(days);
   const hadBurn=Number(g.kcal)&&days.some(d=>day(d).items.length&&burned(d));
   $('report').innerHTML=h+(hadBurn?'<div class="mut">The calorie target above includes the average calories burned on your logged days.</div>':'')+burnHtml;
 }
