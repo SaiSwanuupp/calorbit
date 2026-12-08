@@ -498,7 +498,9 @@ svg text{fill:var(--mut);font-size:11px}
 .mbar2.ulx{background:color-mix(in srgb,#e5484d 14%,transparent);border-color:#e5484d}.mbar2.ulx .mcap{background:color-mix(in srgb,#e5484d 30%,var(--line))}.mbar2.ulx .mfill{background:#e5484d}
 @media (prefers-reduced-motion:reduce){.mfill{transition:none}}
 .urow .uinfo{display:block;text-transform:none;white-space:normal;font-size:11.5px;color:var(--mut);margin-top:1px}.udl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:13px}.udl dt{color:var(--mut)}.udl dd{margin:0;text-transform:none;min-width:0}#uInfo{padding:10px 12px;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;gap:10px}#uInfo[hidden]{display:none}#uInfo select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;padding:8px;text-transform:none;width:100%}
-.mgbtn{display:flex;gap:4px;justify-content:flex-end}.mgbtn button{min-width:32px;min-height:34px;padding:0;font-size:12px}#fatCard,#fatCard *{text-transform:none}.rmeal .fl,.rep .fl,.rmeal .fl *,.rep .fl *{text-transform:none}.fbar{display:flex;gap:2px;height:10px;border-radius:6px;overflow:hidden;margin:8px 0}.fbar i{display:block;min-width:3px}.fh{--fh:#2f9e83}.fs{--fs:#d98a2b}.ft{--ft:#8a5cc2}.fo{--fo:#8f9aa3}.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;text-transform:none}.fl>div{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.fl .fd{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;align-self:center}.fl .mut{flex-basis:100%;padding-left:17px}.mnote{display:block;margin-top:6px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);font-size:12.5px}#fatNote{display:flex;flex-direction:column;gap:8px;margin-top:12px;text-transform:none}
+.mgbtn{display:flex;gap:4px;justify-content:flex-end}.mgbtn button{min-width:32px;min-height:34px;padding:0;font-size:12px}#fatCard,#fatCard *{text-transform:none}.rmeal .fl,.rep .fl,.rmeal .fl *,.rep .fl *{text-transform:none}#fForm.multi .solo{display:none}#multiBtn[aria-pressed=true]{background:var(--accent,#2f6fed);color:#fff}.hrowitem>.item.sel{border-color:var(--accent,#2f6fed);box-shadow:inset 0 0 0 1px var(--accent,#2f6fed)}
+#tray{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.tcard{flex:0 0 86%;max-width:330px;scroll-snap-align:start;border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}.tcard .two{gap:8px}.tcard label{font-size:12px;display:flex;flex-direction:column;gap:3px}.tcard input{min-width:0;width:100%}.tcard .thead{display:flex;gap:6px;align-items:center}.tcard .thead input{flex:1;font-weight:600}.tcard .tx{flex:none;min-width:40px;min-height:40px;padding:0}.tcard,.tcard *{text-transform:none}.tcard .tn{font-size:11px}
+.fbar{display:flex;gap:2px;height:10px;border-radius:6px;overflow:hidden;margin:8px 0}.fbar i{display:block;min-width:3px}.fh{--fh:#2f9e83}.fs{--fs:#d98a2b}.ft{--ft:#8a5cc2}.fo{--fo:#8f9aa3}.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;text-transform:none}.fl>div{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.fl .fd{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;align-self:center}.fl .mut{flex-basis:100%;padding-left:17px}.mnote{display:block;margin-top:6px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);font-size:12.5px}#fatNote{display:flex;flex-direction:column;gap:8px;margin-top:12px;text-transform:none}
 </style>
 
 <div class="wrap">
@@ -638,6 +640,7 @@ svg text{fill:var(--mut);font-size:11px}
    <div class="mut">Estimates iron, calcium, potassium, sodium, magnesium, zinc and vitamins A, C, D, B12 and folate for dishes in your meal history, using AI. They appear as highlights on dishes and meal ratings, and as circles under Dinner. Goals use US/Canada reference intakes for your sex and age. Height does not change them.</div>
    <div><div class="mut" style="margin-bottom:6px">Shape</div><div class="row seg" id="set-microShape" role="group" aria-label="Micronutrient shape"><button type="button" data-v="bar" aria-pressed="false">Bars</button><button type="button" data-v="circle" aria-pressed="false">Circles</button><button type="button" data-v="list" aria-pressed="false">List</button></div></div>
    <div class="mut">Bars show your daily need and the upper limit. Red and a caution appear only above the upper limit.</div>
+   <div class="sline"><span>Saturated fat alert</span><div class="unit onoff" id="set-satAlert" role="group" aria-label="Saturated fat alert"><button type="button" data-v="on" aria-pressed="false">On</button><button type="button" data-v="off" aria-pressed="false">Off</button></div></div>
    <div class="sline"><span>Red warning above the upper limit</span><div class="unit onoff" id="set-microWarn" role="group" aria-label="Red warning above the upper limit"><button type="button" data-v="on" aria-pressed="false">On</button><button type="button" data-v="off" aria-pressed="false">Off</button></div></div>
    <button type="button" id="microCalc" class="pri">Calculate micronutrients for meal history</button>
    <div class="mut" id="microMsg" role="status"></div>
@@ -668,10 +671,11 @@ svg text{fill:var(--mut);font-size:11px}
 <div id="sheet" hidden><form class="wrap" id="fForm">
  <div class="row between"><h2 id="fTitle"></h2><button type="button" id="fClose">Close</button></div>
  <div class="unit" id="mealSeg" role="group" aria-label="Choose meal"></div>
- <section class="card" id="histCard"><h2>Meal history</h2>
+ <section class="card" id="histCard"><div class="row between"><h2>Meal history</h2><button type="button" id="multiBtn" aria-pressed="false">Pick several</button></div>
   <input type="search" id="histQ" placeholder="Search your saved foods" aria-label="Search meal history"><div id="histList" style="max-height:230px;overflow:auto"></div>
+  <div id="trayWrap" hidden><div class="mut" id="trayHint"></div><div id="tray" tabindex="0" role="region" aria-label="Picked dishes, scroll sideways to see all"></div></div>
  </section>
- <section class="card"><h2>AI chat</h2>
+ <section class="card solo"><h2>AI chat</h2>
   <div id="chat" role="log" aria-label="AI chat"></div>
   <div id="fixBox" hidden></div>
   <div id="photoBox" hidden><img id="preview" alt="Food photo to scan" hidden style="max-height:220px;object-fit:contain;border-radius:10px"><button type="button" id="photoX">✕ Remove photo</button></div>
@@ -687,7 +691,7 @@ svg text{fill:var(--mut);font-size:11px}
   <button type="button" id="labelBtn">Scan nutrition label with AI</button><input type="file" id="labelIn" accept="image/*" capture="environment" hidden>
   </div></div>
  </section>
- <details class="card"><summary>Use Gemini or another AI app</summary>
+ <details class="card solo"><summary>Use Gemini or another AI app</summary>
   <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
    <button type="button" id="copyBtn">Copy prompt</button>
    <textarea id="promptBox" rows="4" readonly hidden aria-label="Prompt to copy"></textarea>
@@ -696,7 +700,7 @@ svg text{fill:var(--mut);font-size:11px}
    <div class="mut" id="otherMsg" role="status"></div>
   </div>
  </details>
- <section class="card">
+ <section class="card solo">
   <div><div class="row between"><label for="f-name">Dish name</label><div class="unit" id="unitSeg" role="group" aria-label="Measure in pieces or grams"><button type="button" data-u="pc" aria-pressed="false" aria-label="Pieces">P</button><button type="button" data-u="g" aria-pressed="true" aria-label="Grams">gm</button></div></div><input id="f-name" maxlength="100" placeholder="Filled by AI, or type it"></div>
   <label><span id="gLbl">Portion: amount you ate (grams)</span><input id="f-g" inputmode="decimal" placeholder="Empty means the whole dish"></label>
   <label><span id="wLbl">Total dish weight (grams)</span><input id="f-w" inputmode="decimal" placeholder="Weight of the whole dish"></label>
@@ -707,10 +711,10 @@ svg text{fill:var(--mut);font-size:11px}
   <label><span>Carbs <span class="lc">(g)</span></span><input id="f-c" inputmode="decimal"></label><label><span>Fat <span class="lc">(g)</span></span><input id="f-f" inputmode="decimal"></label>
   <label><span>Fiber <span class="lc">(g)</span></span><input id="f-fb" inputmode="decimal"></label>
  </div></section>
- <details class="card" id="supBox" hidden><summary><b>Vitamins and minerals in this tablet</b></summary>
+ <details class="card solo" id="supBox" hidden><summary><b>Vitamins and minerals in this tablet</b></summary>
   <div class="mut" style="margin:8px 0">Amounts for the whole entry. Change a number if the label says something different.</div>
   <div id="supList"></div></details>
- <div id="delRow" hidden><div class="two"><button type="button" id="fRemove">Remove</button><button type="button" id="fDel">Delete food</button></div><div class="mut">Remove keeps it in meal history. Delete erases it from history too.</div></div>
+ <div id="delRow" class="solo" hidden><div class="two"><button type="button" id="fRemove">Remove</button><button type="button" id="fDel">Delete food</button></div><div class="mut">Remove keeps it in meal history. Delete erases it from history too.</div></div>
  <div id="saveBar"><div class="err" id="fErr" role="alert"></div><div id="island"><div id="savePrev" role="status"></div><button class="pri" id="fSave">Save food</button></div></div>
 </form></div>
 
@@ -1168,6 +1172,7 @@ function microDayHtml(items){
     supHtml(items)+
     `<div class="mut">Daily needs and upper limits for ${esc(microWho())}, age group ${microBand()} (US/Canada reference intakes; needs change with sex and age, upper limits with age only; you can change needs in Goals).${microYoung()?' These are adult values. For anyone under 19, ask a doctor or dietitian.':''}${(()=>{const n=items.filter(i=>{const e=microMap()[nameKey(i.name)];return e&&e.d&&(e.d.sf==null||activeMicro().some(([x])=>e.d[x]==null))}).length;return n?` ${n} food${n>1?'s lack':' lacks'} newly added nutrients: tap Calculate micronutrients in Settings.`:''})()}${t.miss?` ${t.miss} food${t.miss>1?'s have':' has'} no data yet.`:''}</div>`;
 }
+let fatOpen=false;
 let microOpen=false;
 function microBlock(items){
   return`<section class="card" id="microCard2"><button type="button" class="mtoggle" data-micro="1" aria-expanded="${microOpen}"><span>Micronutrients today</span><span class="mchev" aria-hidden="true">▾</span></button>${microOpen?`<div id="microDay">${microDayHtml(items)}</div>`:''}</section>`;
@@ -1222,7 +1227,7 @@ function fatInfo(items){
   items.forEach(i=>{const f=itemFat(i);if(!f){if((Number(i.kcal)||0)>0&&!microMap()[nameKey(i.name)]?.a)miss++;return}sf+=f.sf;tf+=f.tf;src.push({name:i.name,sf:f.sf,tf:f.tf})});
   const top=k=>[...src].filter(x=>x[k]>0.05).sort((a,b)=>b[k]-a[k]).slice(0,3).map(x=>`${x.name} ${mfmt(x[k])} g`).join(', ');
   const soft=kc?(satPct()-1)/100*kc/9:0;
-  return{sf,tf,limit,soft,have:src.length,miss,satHigh:limit>0&&sf>limit,satNear:limit>0&&sf>soft&&sf<=limit,transHigh:tf>0.1,satSrc:top('sf'),transSrc:top('tf')};
+  return{sf,tf,limit,soft,have:src.length,miss,satHigh:pref('satAlert')&&limit>0&&sf>limit,satNear:pref('satAlert')&&limit>0&&sf>soft&&sf<=limit,transHigh:tf>0.1,satSrc:top('sf'),transSrc:top('tf')};
 }
 function o3Low(items){
   const t=sumMicro(items);if(!t.have)return null;
@@ -1246,7 +1251,7 @@ function fatRowsHtml(sp,days){
 function fatBarHtml(sp){return sp.tot?`<div class="fbar" role="img" aria-label="Fat split">${FATK.map(([k,n,c])=>sp.z[k]>0?`<i style="width:${sp.z[k]/sp.tot*100}%;background:${c}" title="${n}"></i>`:'').join('')}</div>`:''}
 function fatBlock(items){
   const sp=fatSplit(items);if(!sp.tot)return'';
-  return`<section class="card" id="fatCard"><div class="row between"><b>Fats today</b><span class="mut">${mfmt(sp.tot)} g total</span></div>${fatBarHtml(sp)}${fatRowsHtml(sp)}<div class="mut">AI estimates. Healthy fat is total fat minus saturated and trans.</div></section>`;
+  return`<section class="card" id="fatCard"><button type="button" class="mtoggle" data-fat="1" aria-expanded="${fatOpen}"><span>Fats today <span class="mut">${mfmt(sp.tot)} g</span></span><span class="mchev" aria-hidden="true">▾</span></button>${fatOpen?`${fatBarHtml(sp)}${fatRowsHtml(sp)}<div class="mut">AI estimates. Healthy fat is total fat minus saturated and trans.</div>`:''}</section>`;
 }
 function fatRateHtml(items){
   const sp=fatSplit(items);if(!sp.tot)return'';
@@ -1772,7 +1777,7 @@ const mealNow=()=>{const h=new Date().getHours();return h>=4&&h<11?'Breakfast':h
 $('addMeal').onclick=()=>{if(ready){setNav(false);openForm(mealNow())}};
 function openForm(meal,item){
   edit={meal,date:sel,id:item?.id||null,code:item?.code||null};
-  barRun++;$('codeIn').value=item?.code||'';$('barMsg').textContent='';$('histQ').value='';$('histCard').hidden=!!item;renderHistory();
+  tray=[];multi=false;$('multiBtn').setAttribute('aria-pressed','false');$('multiBtn').textContent='Pick several';drawTray();barRun++;$('codeIn').value=item?.code||'';$('barMsg').textContent='';$('histQ').value='';$('histCard').hidden=!!item;renderHistory();
   drawMeal();
   $('f-name').value=item?.name||'';resetChat();showPack(false);
   KEYS.forEach(k=>$('f-'+k).value=item?r(item[k]):'');
@@ -1810,7 +1815,7 @@ function overList(d,t){
   MAC.forEach(([k,n])=>{if(LIMITS.includes(k)&&Number(g[k])&&t[k]>Number(g[k]))list.push({k,text:`${n} over by ${r(t[k]-g[k])}g`})});
   return list;
 }
-const DEFAULTS={overRing:false,dayMark:'tint',notice:true,macroMark:true,savePrev:true,mono:false,amoled:false,weekDot:true,anim:'oxygen',islands:true,ticks:false,microShape:'bar',microWarn:true};
+const DEFAULTS={overRing:false,dayMark:'tint',notice:true,macroMark:true,savePrev:true,mono:false,amoled:false,weekDot:true,anim:'oxygen',islands:true,ticks:false,microShape:'bar',microWarn:true,satAlert:true};
 const pref=k=>docs.settings?.[k]??store.get(LS+'-'+k)??DEFAULTS[k];
 const monoOn=()=>isDark()&&pref('mono')===true, amoledOn=()=>isDark()&&pref('amoled')===true;
 $('darkCard').onclick=e=>{
@@ -1882,7 +1887,7 @@ function preview(){
   if(previewQueued)return;previewQueued=true;
   requestAnimationFrame(()=>{
     previewQueued=false;if(!edit)return;
-    const typed=Object.fromEntries(KEYS.map(k=>{const n=num($('f-'+k).value);return[k,Number.isNaN(n)?0:n]}));
+    const typed=tray.length?Object.fromEntries(KEYS.map(k=>[k,tray.reduce((a,t)=>{const n=num(t.v[k]);return a+(Number.isNaN(n)?0:n)},0)])):Object.fromEntries(KEYS.map(k=>{const n=num($('f-'+k).value);return[k,Number.isNaN(n)?0:n]}));
     const t=total([...day(edit.date).items.filter(i=>i.id!==edit.id),typed]),target=targetFor(edit.date),over=overList(edit.date,t);
     const when=edit.date===iso(new Date())?'Today':short(edit.date);
     const on=pref('savePrev'),calOver=target&&t.kcal>target,macros=pref('macroMark')?over.filter(o=>o.k!=='kcal'):[];
@@ -2142,6 +2147,55 @@ KEYS.forEach(k=>$('f-'+k).addEventListener('input',()=>{
   /* hand-typed totals no longer match the ingredient list */
   if(dish){dish=null;turns=[];closeFix();$('chat').querySelectorAll('.fix').forEach(b=>b.remove())}
 }));
+/* pick several foods from meal history: each becomes a card in a side-scrolling strip, all saved together */
+let multi=false,tray=[];
+const TK=[['kcal','kcal'],['p','Protein g'],['c','Carbs g'],['f','Fat g'],['fb','Fiber g']];
+function trayWhole(f){return Object.fromEntries(KEYS.map(k=>[k,Number(f[k])||0]))}
+function trayScale(t){const w=Number(t.f.w)||0,a=Number(t.amt);const n=w&&a>0?a/w:1;t.n=n;t.v=Object.fromEntries(KEYS.map(k=>[k,Math.round(trayWhole(t.f)[k]*n*10)/10]))}
+function trayPick(f){
+  const key=nameKey(f.name),i=tray.findIndex(t=>t.key===key);
+  if(i>=0){tray.splice(i,1)}else{const t={key,f,name:f.name,amt:f.w||''};trayScale(t);tray.push(t)}
+  drawTray();renderHistory();
+  if(i<0)setTimeout(()=>{const el=$('tray');el.scrollTo({left:el.scrollWidth,behavior:still()?'auto':'smooth'})},50);
+}
+function drawTray(){
+  const f=$('fForm');f.classList.toggle('multi',tray.length>0);
+  $('trayWrap').hidden=!multi&&!tray.length;
+  $('trayHint').textContent=tray.length?`${tray.length} picked. Scroll sideways to see and edit each one.`:'Tap foods above to pick them. Each one gets a card here.';
+  $('fSave').textContent=tray.length>1?`Save ${tray.length} foods`:'Save food';
+  $('tray').innerHTML=tray.map((t,i)=>{const u=t.f.u==='pc'?'pieces':'g';
+    return`<div class="tcard" data-ti="${i}"><div class="thead"><input data-tk="name" value="${esc(t.name)}" maxlength="100" aria-label="Dish name"><button type="button" class="tx" data-tdel="${i}" aria-label="Remove ${esc(t.name)}">✕</button></div>`+
+    (t.f.w?`<label>Amount eaten (${u}) <span class="mut tn">whole dish ${r(t.f.w)}</span><input data-tk="amt" inputmode="decimal" value="${esc(t.amt)}"></label>`:'')+
+    `<div class="two">${TK.map(([k,l])=>`<label>${l}<input data-tk="${k}" inputmode="decimal" value="${t.v[k]}"></label>`).join('')}</div></div>`}).join('');
+  preview();
+}
+$('multiBtn').onclick=()=>{multi=!multi;$('multiBtn').setAttribute('aria-pressed',multi);$('multiBtn').textContent=multi?'Pick one':'Pick several';if(!multi)tray=[];drawTray();renderHistory()};
+$('tray').addEventListener('input',e=>{const el=e.target.closest('[data-tk]'),c=e.target.closest('[data-ti]');if(!el||!c)return;
+  const t=tray[c.dataset.ti],k=el.dataset.tk;
+  if(k==='name')t.name=el.value;
+  else if(k==='amt'){t.amt=el.value;trayScale(t);KEYS.forEach(m=>{const x=c.querySelector(`[data-tk="${m}"]`);if(x)x.value=t.v[m]})}
+  else t.v[k]=el.value;
+  preview()});
+$('tray').onclick=e=>{const x=e.target.closest('[data-tdel]');if(!x)return;tray.splice(Number(x.dataset.tdel),1);drawTray();renderHistory()};
+function saveTray(){
+  const rows=[];
+  for(const t of tray){
+    const name=String(t.name).trim(),v={};
+    if(!name){$('fErr').textContent='Every dish needs a name.';return true}
+    for(const k of KEYS){const n=num(t.v[k]);if(Number.isNaN(n)){$('fErr').textContent=`Use numbers of 0 or more in ${name}.`;return true}v[k]=n}
+    if(t.f.w){const a=num(t.amt);if(Number.isNaN(a)||a<=0){$('fErr').textContent=`Enter the amount for ${name}.`;return true}}
+    if(!(t.v.kcal!==''&&num(t.v.kcal)>=0)){$('fErr').textContent=`Enter calories for ${name}.`;return true}
+    rows.push({t,name,v});
+  }
+  $('fErr').textContent='';
+  const old=day(edit.date),meal=edit.meal,key='d-'+edit.date,stamp=Date.now();
+  const made=rows.map(({t,name,v},i)=>{const w=Number(t.f.w)||0,a=w?Number(t.amt):0,n=w?a/w:1,aw=Number(t.f.aw)||null;
+    return{id:stamp.toString(36)+i+Math.random().toString(36).slice(2,5),t:stamp+i,meal,name,n,...(w?{w,g:a}:{}),...(t.f.u==='pc'?{u:'pc'}:{}),...(aw?{aw}:{}),...(t.f.ing?.length?{ing:t.f.ing}:{}),...(t.f.code?{code:t.f.code}:{}),...v}});
+  closeForm();save(key,{...old,items:[...old.items,...made]});
+  made.forEach(it=>{const ent=microMap()[nameKey(it.name)];
+    if(!ent||(ent.d&&(ent.d.sf==null||activeMicro().some(([x])=>ent.d[x]==null))))bgMicro({k:nameKey(it.name),name:it.name,kcal:it.kcal/(it.n||1),w:it.w||null,u:it.u||'g',ing:it.ing||null,sup:SUPRE.test(it.name)&&it.kcal<=15})});
+  return true;
+}
 function fillSaved(f){
   stopAI();clearPhoto();resetChat();$('f-name').value=f.name;
   const u=f.u==='pc'?'pc':'g';setWhole(f,u,{[u]:f.w||'',[u==='pc'?'g':'pc']:f.aw||''},'',false);
@@ -2187,12 +2241,13 @@ let shown=[];
 function renderHistory(){
   const q=$('histQ').value.trim().toLowerCase(),all=savedFoods();
   shown=all.filter(f=>f.name.toLowerCase().includes(q)).slice(0,100);
-  $('histList').innerHTML=shown.length?shown.map((f,i)=>`<div class="hrowitem"><button type="button" class="item" data-h="${i}"><span>${esc(f.name)}<small>${f.w?r(f.w)+(f.u==='pc'?' pieces · ':'g · '):f.qty?esc(f.qty)+' · ':''}${f.count?'logged '+f.count+'×':'in history only'}</small></span><b>${r(f.kcal)} kcal</b></button>${f.count?'':`<button type="button" class="hx" data-hx="${i}" aria-label="Remove ${esc(f.name)} from history">✕</button>`}</div>`).join(''):`<p class="mut">${all.length?'No saved food matches.':'Foods you save will appear here.'}</p>`;
+  $('histList').innerHTML=shown.length?shown.map((f,i)=>`<div class="hrowitem"><button type="button" class="item${tray.some(t=>t.key===nameKey(f.name))?' sel':''}" data-h="${i}"${multi?` aria-pressed="${tray.some(t=>t.key===nameKey(f.name))}"`:''}><span>${tray.some(t=>t.key===nameKey(f.name))?'✓ ':''}${esc(f.name)}<small>${f.w?r(f.w)+(f.u==='pc'?' pieces · ':'g · '):f.qty?esc(f.qty)+' · ':''}${f.count?'logged '+f.count+'×':'in history only'}</small></span><b>${r(f.kcal)} kcal</b></button>${f.count?'':`<button type="button" class="hx" data-hx="${i}" aria-label="Remove ${esc(f.name)} from history">✕</button>`}</div>`).join(''):`<p class="mut">${all.length?'No saved food matches.':'Foods you save will appear here.'}</p>`;
 }
 $('histQ').oninput=renderHistory;
 $('histList').onclick=e=>{const x=e.target.closest('[data-hx]');
   if(x){const gone=shown[x.dataset.hx];if(ready){saveKept(keptFoods().filter(f=>f.id!==gone.keptId));if(edit?.lib===gone.keptId)edit.lib=null;renderHistory()}return}
   const b=e.target.closest('[data-h]');if(!b)return;const f=shown[b.dataset.h];
+  if(multi){const top=$('histList').scrollTop;trayPick(f);$('histList').scrollTop=top;return}
   fillSaved(f);edit.code=f.code;
   /* a food that was never logged is updated on save, so it is not listed twice */
   edit.lib=f.count?null:f.keptId;$('barMsg').textContent='';$('aiMsg').textContent='Filled from history. Enter the grams you ate if needed, then tap Save food.';
@@ -2232,6 +2287,7 @@ $('labelBtn').onclick=()=>$('labelIn').click();
 
 $('fForm').onsubmit=e=>{
   e.preventDefault();
+  if(tray.length){saveTray();return}
   const name=$('f-name').value.trim(),v=Object.fromEntries(KEYS.map(k=>[k,num($('f-'+k).value)]));
   if(!name){$('fErr').textContent='Enter a dish name.';return}
   if($('f-kcal').value.trim()===''){$('fErr').textContent='Enter calories, or use the AI chat.';return}
@@ -2283,6 +2339,7 @@ $('dotSeg').onclick=e=>{const b=e.target.closest('[data-dots]');if(b)setPref('do
 $('meals').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.mhead')){e.preventDefault();e.target.click()}};
 $('meals').onclick=e=>{const b=e.target.closest('button,[data-add]');if(!b)return;
   if(b.dataset.micro){microOpen=!microOpen;render();return}
+  if(b.dataset.fat){fatOpen=!fatOpen;render();return}
   if(!ready)return;
   if(b.dataset.add)openForm(b.dataset.add);else{const i=day(sel).items.find(x=>x.id===b.dataset.id);if(i)openForm(i.meal,i)}};
 
